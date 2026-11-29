@@ -308,6 +308,16 @@ class CliWithFakeBrowser(TmpCase):
         self.assertEqual((self.dir / "r.pdf").read_bytes(), b"%PDF-1.4 fake ")
         self.assertEqual(sorted(p.name for p in self.dir.iterdir() if p.name.startswith(".report_render_")), [])
 
+    def test_render_missing_output_dir_exits_two_without_traceback(self):
+        rep = self.write("r.html", GOOD_REPORT)
+        out = self.dir / "없는폴더" / "x.pdf"
+        r = run_tool("render", str(rep), "--pdf", str(out), env=self.env(FAKE_PDF="1"))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("PDF 생성 실패", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertFalse(self.log.exists(), "폴더가 없으면 브라우저를 띄우지 않는다")
+        self.assertFalse((self.dir / "없는폴더").exists())
+
     def test_render_failure_exits_two(self):
         r = run_tool("render", str(self.write("r.html", GOOD_REPORT)), env=self.env())
         self.assertEqual(r.returncode, 2)
