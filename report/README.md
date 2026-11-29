@@ -33,7 +33,7 @@
 python3 -I tests/run_tests.py    # 전체 (약 20초)
 ```
 
-`report_tool.py`의 `check`가 잡아야 할 것을 확인한다. 가짜 브라우저(`REPORT_BROWSER`)로 종료 코드 · 출력 · 오류 메시지를 보고, Chrome이 있으면 진짜 브라우저로 넘침(4px 여유) · 꼬리 줄(18% · 글자 4.5개 폭) 기준을 바로 안쪽(통과)과 바로 바깥쪽(적발) 쌍으로 본다. Chrome이 없으면 그 부분만 건너뛴다. 쪽 구성 · 제목 문체 · 수치 출처 · 트리거 같은 에이전트 행동은 스크립트로 못 보므로 [evals/cases.md](evals/cases.md)에 케이스로 두고, 돌린 결과는 `evals/results/`에 남긴다.
+`report_tool.py`의 `check`가 잡아야 할 것을 확인한다. 가짜 브라우저(`REPORT_BROWSER`)로 종료 코드 · 출력 · 오류 메시지를 보고, Chrome이 있으면 진짜 브라우저로 넘침(바닥글 위 4mm 여유) · 꼬리 줄(18% · 글자 4.5개 폭) 기준을 바로 안쪽(통과)과 바로 바깥쪽(적발) 쌍으로 본다. Chrome이 없으면 그 부분만 건너뛴다. 쪽 구성 · 제목 문체 · 수치 출처 · 트리거 같은 에이전트 행동은 스크립트로 못 보므로 [evals/cases.md](evals/cases.md)에 케이스로 두고, 돌린 결과는 `evals/results/`에 남긴다.
 
 ## 설계에서 정한 것
 

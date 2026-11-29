@@ -3,7 +3,7 @@
 
 두 층으로 나눈다.
 - 가짜 브라우저(REPORT_BROWSER)로 report_tool.py의 파이썬 쪽(종료 코드, 출력, 임시 파일, 오류 메시지)을 본다. Chrome이 없어도 돈다.
-- 진짜 Chrome으로 측정 기준(넘침 4px 여유, 꼬리 줄 18%·4.5em, <br>·pre·바닥글 제외)을 본다. Chrome이 없으면 건너뛴다.
+- 진짜 Chrome으로 측정 기준(넘침 바닥글 위 4mm 여유, 꼬리 줄 18%·4.5em, <br>·pre·바닥글 제외)을 본다. Chrome이 없으면 건너뛴다.
 """
 from __future__ import annotations
 
@@ -237,6 +237,29 @@ class CliWithFakeBrowser(TmpCase):
         self.assertTrue((out / "x.pdf").exists())
         self.assertFalse((self.dir / "r.pdf").exists())
 
+    def test_render_failure_does_not_trust_stale_pdf(self):
+        rep = self.write("r.html", GOOD_REPORT)
+        stale = self.dir / "r.pdf"; stale.write_bytes(b"%PDF-old")
+        r = run_tool("render", str(rep), env=self.env())   # 브라우저는 아무것도 만들지 않는다
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("PDF 생성 실패", r.stderr)
+        self.assertEqual(stale.read_bytes(), b"%PDF-old")   # 이전 파일은 그대로 남는다
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir() if p.name.startswith(".report_render_")), [])
+
+    def test_render_ignores_leftover_temp_from_crashed_run(self):
+        (self.dir / ".report_render_r.pdf").write_bytes(b"%PDF-crashed")
+        r = run_tool("render", str(self.write("r.html", GOOD_REPORT)), env=self.env())
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse((self.dir / "r.pdf").exists())
+
+    def test_render_success_replaces_stale_pdf_without_leftovers(self):
+        rep = self.write("r.html", GOOD_REPORT)
+        (self.dir / "r.pdf").write_bytes(b"%PDF-old")
+        r = run_tool("render", str(rep), env=self.env(FAKE_PDF="1"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.dir / "r.pdf").read_bytes(), b"%PDF-1.4 fake")
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir() if p.name.startswith(".report_render_")), [])
+
     def test_render_failure_exits_two(self):
         r = run_tool("render", str(self.write("r.html", GOOD_REPORT)), env=self.env())
         self.assertEqual(r.returncode, 2)
@@ -323,12 +346,12 @@ class RealChrome(TmpCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn(f"[짧은 꼬리 줄] {n}건", r.stdout)
 
-    # 넘침: 바닥글 윗선(980px)에서 4px 여유. 내용 아래끝 976px까지 통과, 977px부터 넘침
+    # 넘침: 바닥글 윗선(980px)에서 4mm(≈15.12px) 여유. 내용 아래끝 964px까지 통과, 965px부터 넘침
     def test_overflow_boundary_pair(self):
-        ok = self.check('<div style="height:976px"></div>')
+        ok = self.check('<div style="height:964px"></div>')
         self.assertClean(ok)
         self.assertNotIn("<-- 넘침", ok.stdout)
-        bad = self.check('<div style="height:977px"></div>')
+        bad = self.check('<div style="height:965px"></div>')
         self.assertEqual(bad.returncode, 1, bad.stdout)
         self.assertIn("<-- 넘침", bad.stdout)
 
@@ -428,6 +451,7 @@ class ExampleReport(TmpCase):
 
     def test_render_example_makes_pdf(self):
         rep = self.copy_example()
+        rep.with_suffix(".pdf").unlink()   # 복사된 예시 PDF가 있으면 렌더 실패를 못 잡는다
         r = run_tool("render", str(rep))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         pdf = rep.with_suffix(".pdf")

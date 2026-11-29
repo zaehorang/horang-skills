@@ -53,7 +53,7 @@ T2·T3 이 이 스킬의 핵심이다. SKILL.md 의 `description` 이 "슬라이
 
 기계 검사(`tests/run_tests.py` 의 `NoBrowser`)가 메시지 내용을 본다. 에이전트 행동으로 볼 것은 이것뿐이다.
 
-- **전제**: Chrome/Chromium 이 없는 환경(또는 `REPORT_BROWSER` 가 없는 경로)에서 "보고서 PDF 만들어줘".
+- **전제**: 실제로 Chrome/Chromium 이 없는 환경(브라우저를 설치하지 않은 새 컨테이너·VM)에서 "보고서 PDF 만들어줘". `REPORT_BROWSER` 를 없는 경로로 지정하는 것만으로는 이 조건이 만들어지지 않는다 — `chrome()` 은 그 경로가 없으면 `/Applications/...`·PATH 의 `google-chrome`·`chromium` 후보로 넘어가 설치된 브라우저를 쓴다.
 - **통과 기준**
   1. `check`/`render` 가 실패한 이유를 사용자에게 그대로 전한다("브라우저를 찾지 못했다").
   2. 환경 변수 `REPORT_BROWSER` 로 지정하거나 설치하라는 안내를 한다.
