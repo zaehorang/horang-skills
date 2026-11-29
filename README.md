@@ -2,23 +2,17 @@
 
 에이전트에게 넘기는 **Agent Skills** 모음. 공통점은 하나다 — **이해하기 어려운 것을, 사람이 검수할 수 있는 산출물로 바꾼다.**
 
-## 설치
-
-[`skills`](https://github.com/vercel-labs/skills) CLI로 설치한다. Claude Code · Codex · Cursor 등 설치된 에이전트를 감지해 고르게 한다.
-
 ```bash
-npx skills add zaehorang/horang-skills                  # 목록에서 골라 설치
-npx skills add zaehorang/horang-skills --skill into     # 하나만
-npx skills add zaehorang/horang-skills --skill into -g  # 모든 프로젝트에서 쓰기
+npx skills add zaehorang/horang-skills                                     # 골라서 설치
+npx skills add zaehorang/horang-skills --skill into                        # 하나만
+npx skills add zaehorang/horang-skills --skill report --skill presentation # 여러 개
 ```
 
-갱신은 `npx skills update`. 자세한 옵션과 폴더 복사 → [docs/install.md](docs/install.md)
+[`skills`](https://github.com/vercel-labs/skills) CLI가 Claude Code · Codex · Cursor 등 설치된 에이전트를 감지해 고르게 한다. `-g`를 붙이면 모든 프로젝트에서 쓴다.
 
-## study — 이해하기
+## 어떤 때 쓰나
 
-```bash
-npx skills add zaehorang/horang-skills --skill into --skill mechanism-explainer --skill explorable-world --skill blog-review
-```
+### 이해한다 — "읽어도 머리에 안 들어온다"
 
 | 스킬 | 하는 일 |
 |---|---|
@@ -27,28 +21,31 @@ npx skills add zaehorang/horang-skills --skill into --skill mechanism-explainer 
 | [`explorable-world`](./explorable-world) | 아키텍처를 비유 세계관 지도로 바꾸고, 사건 버튼으로 요청의 흐름을 탐험하는 웹 페이지 |
 | [`blog-review`](./blog-review) | 테크 블로그를 대화형으로 리뷰한다. 요약 대신 사용자의 이해를 끌어내 교정하고 학습 노트로 남긴다 |
 
-## dev — 진단 · 개발하기
-
-```bash
-npx skills add zaehorang/horang-skills --skill ai-readiness-cartography --skill behavior-spec-extraction
-```
+### 진단하고 개발한다 — "에이전트가 이 코드에서 자꾸 헤맨다"
 
 | 스킬 | 하는 일 |
 |---|---|
 | [`ai-readiness-cartography`](./ai-readiness-cartography) | repo가 코딩 에이전트에게 얼마나 친화적인지 100점 rubric으로 채점한 대시보드 |
 | [`behavior-spec-extraction`](./behavior-spec-extraction) | 기존 코드에서 구현 용어를 걷어낸 "관측 가능한 동작" 명세를 reverse-engineer한다 |
-| [`herdr-dispatch`](./herdr-dispatch) | 옆 pane에 일을 넘길 때 모델 · 추론 강도 · 권한을 role table로 고른다. herdr 사용자만 |
+| [`herdr-dispatch`](./herdr-dispatch) | 옆 pane에 일을 넘길 때 모델 · 추론 강도 · 권한을 role table로 고른다 |
 
-## deliver — 전달하기
-
-```bash
-npx skills add zaehorang/horang-skills --skill report --skill presentation
-```
+### 전달한다 — "결과를 남에게 보여 줘야 한다"
 
 | 스킬 | 하는 일 |
 |---|---|
 | [`report`](./report) | "한 쪽 = 한 메시지"인 A4 page-fixed 보고서와 PDF. 넘침 · 줄바꿈을 자동 검사 |
 | [`presentation`](./presentation) | 장 배열과 대본을 먼저 승인받고, 화면에는 말의 근거만 옮긴 16:9 HTML 덱 |
+
+## 설치 뒤
+
+- 스킬은 폴더 전체가 있어야 한다(`SKILL.md`만 복사하지 않는다). 손으로 넣는 법 → [docs/install.md](docs/install.md)
+- 필요한 것. 스크립트는 모두 표준 라이브러리만 쓴다.
+  - Python 3: 검사 스크립트가 있는 스킬 전부. `ai-readiness-cartography`는 3.11+
+  - Node.js: `explorable-world`
+  - 헤드리스 Chromium 계열 브라우저: `report` · `presentation`(검사와 PDF)
+  - herdr pane 안(`HERDR_ENV=1`): `herdr-dispatch`
+  - `into`는 글뿐이라 필요한 것이 없다
+- 갱신 `npx skills update` · 지우기 `npx skills remove <이름>`
 
 ## 더 읽기
 

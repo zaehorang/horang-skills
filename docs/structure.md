@@ -20,7 +20,7 @@
 
 스킬 폴더는 repo root에 바로 둔다. `npx skills add`가 root 아래에서 `SKILL.md`를 찾으므로 따로 등록할 manifest가 없다. 폴더 이름과 frontmatter의 `name`은 같게 둔다 — `--skill <name>`이 이 이름으로 고른다.
 
-README의 study · dev · deliver는 읽기 편하게 나눈 주제일 뿐 설치 단위가 아니다.
+README의 "어떤 때 쓰나" 구분(이해한다 · 진단하고 개발한다 · 전달한다)은 읽기 편하게 나눈 주제일 뿐 설치 단위가 아니다.
 
 ## 예시
 
