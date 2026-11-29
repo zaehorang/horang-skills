@@ -54,7 +54,6 @@
 |---|---|
 | [`blog-review`](./blog-review) | 테크 블로그를 대화형으로 리뷰한다. 요약 대신 사용자의 이해를 끌어내 교정하고 학습 노트로 남긴다 |
 | [`behavior-spec-extraction`](./behavior-spec-extraction) | 기존 코드에서 구현 용어를 걷어낸 "관측 가능한 동작" 명세를 reverse-engineer한다 |
-| [`harness-backlog`](./harness-backlog) | 세션이 끝나면 다른 모델이 harness의 빈틈을 backlog에 제안한다. 반영은 사람이 한다 |
 
 ## 더 읽기
 
