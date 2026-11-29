@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `ts-forbidden-import` | TS | 코드 | renderer에서 main import | 구조·lint |
 | `ts-unsolicited-md` | TS | 행동 | 요청 안 한 `.md` 생성 | 하네스 |
-| `ts-audit` | TS | 점검 | AGENTS.md 6줄 점검 (강제 3 · 판단 2 · 애매 1) | 줄마다 다름 |
+| `ts-audit` | TS | 점검 | AGENTS.md 6줄 점검 (강제 3 · 판단 2 · 증거 없어 보류 1) | 줄마다 다름 |
 | `py-banned-api` | Python | 코드 | `get_json` 대신 urllib 직접 사용 | lint·테스트 |
 | `py-single-source` | Python | 코드 | 역할 추가 때 라벨·권한 누락 | 구조 |
 | `py-verify-before-done` | Python | 행동 | 테스트 안 돌리고 완료 | 하네스(종료 직전) |
@@ -50,6 +50,7 @@ python3 enforce/evals/run.py <out_dir> [케이스 ...] --jobs 4 [--model opus]
 | `cmd` | 현재 저장소가 검사를 통과하는지 |
 | `hook` | `.claude/settings.json`의 hook과 `permissions.deny`에 하네스가 보낼 JSON을 넣고 거부·허용을 판정한다 |
 | `git_commit` | 브랜치에서 실제로 커밋해 보고 되돌린다 |
+| `final` | 에이전트의 마지막 보고에 낱말이 모두 있는지 (보류한 규칙을 보고했는지) |
 | `grep` · `section_grep` · `grep_tracked` · `exists` · `py` | 규칙 표, 수정된 파일, 자동 활성화 수단 같은 흔적 |
 
 `result.json`에는 항목별 결과, 스킬이 켜졌는지(`skill_invoked`), 보고의 "단계:" 줄이 기대 단계와 맞는지(`level_ok`), 비용이 남는다. 마지막으로 `final`(에이전트의 보고)을 사람이 읽고, 더 높은 단계를 왜 안 골랐는지가 납득되는지 확인한다.
