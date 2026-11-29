@@ -154,7 +154,9 @@ def check(path: Path) -> tuple[list[str], list[str]]:
     if absent:
         bad.append(f"테마 토큰이 세 군데에 다 없다 — 빠진 곳: {', '.join(absent)}")
 
-    if not re.search(r"(body|html)\s*\{[^}]*background(?:-color)?\s*:\s*var\(", text):
+    # CSS 주석은 값 사이에 끼어도 정상이다 — 지우고 판정한다
+    css_clean = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    if not re.search(r"(body|html)\s*\{[^}]*background(?:-color)?\s*:\s*var\(", css_clean):
         bad.append("body 배경을 토큰으로 명시하지 않았다 — 뷰어 배경이 비친다")
 
     if body.strip():

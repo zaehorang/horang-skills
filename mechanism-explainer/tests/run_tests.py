@@ -333,6 +333,22 @@ class ThemeAndMotion(Base):
     def test_body_background_must_be_a_token(self):
         self.assertFlag(self.bad(replace(page(), "body{background:var(--bg)}", "body{background:#fff}")), "body 배경")
 
+    def test_comment_between_colon_and_var_is_fine(self):
+        text = replace(page(), "body{background:var(--bg)}", "body{background:/*theme*/ var(--bg)}")
+        self.assertEqual(self.bad(text), [])
+
+    def test_comment_before_property_is_fine(self):
+        text = replace(page(), "body{background:var(--bg)}", "body{/* x */background:var(--bg)}")
+        self.assertEqual(self.bad(text), [])
+
+    def test_multiline_comment_is_fine(self):
+        text = replace(page(), "body{background:var(--bg)}", "body{background:/* a\nb */var(--bg)}")
+        self.assertEqual(self.bad(text), [])
+
+    def test_commented_out_token_does_not_count(self):
+        text = replace(page(), "body{background:var(--bg)}", "body{/* background:var(--bg) */background:#fff}")
+        self.assertFlag(self.bad(text), "body 배경")
+
     def test_background_color_token_is_accepted(self):
         self.assertEqual(self.bad(replace(page(), "body{background:var(--bg)}", "body{background-color: var(--bg)}")), [])
 
