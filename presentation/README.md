@@ -37,6 +37,15 @@ polish    SCRIPT.md          진행 메모 + 화면에 맞춘 문구 조정
 
 절차는 [SKILL.md](SKILL.md)에 있다. 단계별 참고는 `references/`의 plan · narrate · build · verify · export · polish.
 
+## 테스트 돌리는 법
+
+```bash
+python3 scripts/deck_selftest.py          # 전체 (크롬 필요, 약 1분)
+python3 scripts/deck_selftest.py --fast   # 렌더 케이스 제외 (크롬 없이)
+```
+
+`deck_verify.py`가 잡아야 할 것을 템플릿에 변형을 가해 확인한다. 기준값은 바로 안쪽(통과)과 바로 바깥쪽(적발) 쌍으로 건다. 트리거 · 승인 관문 같은 에이전트 행동은 스크립트로 못 보므로 [evals/cases.md](evals/cases.md)에 케이스로 두고, 돌린 결과는 `evals/results/`에 남긴다.
+
 ## 설계에서 정한 것
 
 - **승인 단계를 셋으로 나눈다.** FLOW는 장의 배열(가로, 무엇을 주장하는가), SCRIPT는 장 안의 전개(세로, 어떻게 믿게 만드는가)라 축이 다르다. 한 단계 승인이 다음 단계 허락이 아니다. 장 순서가 바뀌면 덱만 고치지 않고 FLOW · SCRIPT · 덱 셋을 같이 맞춘다.
