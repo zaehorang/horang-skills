@@ -417,10 +417,16 @@ test("new_world: 대상이 없거나 출발점이 없으면 종료 코드 2", ()
   assert.match(r.stderr, /없는 출발점/);
 });
 
-test("check_world: 엔진만 갱신해도 주제 파일 검사 결과는 그대로다", () => {
+test("check_world: 낡은 엔진을 --engine-only 로 갱신하면 권고가 사라지고 주제 파일은 그대로다", () => {
   const d = makeWorld();
-  const a = check(d);
-  node(NEW, [d, "--engine-only"]);
-  const b = check(d);
-  assert.deepEqual(b, a);
+  const fresh = check(d);
+  const topic = Object.fromEntries(TOPIC.map(f => [f, readFileSync(join(d, f), "utf8")]));
+  for (const f of ENGINE) writeFileSync(join(d, f), readFileSync(join(d, f), "utf8") + "\n// 낡음\n");
+  const stale = check(d);
+  assert.equal(stale.warns.filter(w => w.includes("엔진 파일이 스킬 최신본과 다름")).length, ENGINE.length, stale.out);
+  const r = node(NEW, [d, "--engine-only"]);
+  assert.equal(r.status, 0, r.stderr);
+  for (const f of ENGINE) assert.ok(sameFile(join(d, f), join(ROOT, "engine", f)), f);
+  for (const f of TOPIC) assert.equal(readFileSync(join(d, f), "utf8"), topic[f], f);
+  assert.deepEqual(check(d), fresh);
 });
