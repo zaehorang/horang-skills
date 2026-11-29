@@ -11,22 +11,36 @@ stays in the SKILL.md eye-check list.
 from __future__ import annotations
 
 import collections
+import json
 import re
 import subprocess
 import sys
 import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
-FONT_HOSTS = ("https://fonts.googleapis.com", "https://fonts.gstatic.com")
+FONT_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
 
 
 # 조작을 달아도 되는 것 — 나머지에 클릭을 달면 키보드로 닿지 않는다
 INTERACTIVE = {"button", "a", "input", "select", "textarea", "summary", "label", "details"}
 
 
+def unescape(literal: str) -> str:
+    """JS 문자열 리터럴 안쪽을 화면에 보이는 글자로 — \\" 는 1자다."""
+    try:
+        return json.loads('"' + literal + '"')
+    except ValueError:
+        return re.sub(r"\\(.)", r"\1", literal)
+
+
 def is_remote(url: str) -> bool:
-    return url.startswith(("http://", "https://", "//")) and not url.startswith(FONT_HOSTS)
+    if not url.startswith(("http://", "https://", "//")):
+        return False
+    parts = urlsplit(url)
+    # 호스트는 정확히 일치해야 한다 — 접두사 비교는 fonts.googleapis.com.evil.example 을 통과시킨다
+    return not (parts.scheme == "https" and parts.hostname in FONT_HOSTS)
 
 
 class Scan(HTMLParser):
@@ -140,7 +154,9 @@ def check(path: Path) -> tuple[list[str], list[str]]:
     if absent:
         bad.append(f"테마 토큰이 세 군데에 다 없다 — 빠진 곳: {', '.join(absent)}")
 
-    if not re.search(r"(body|html)\s*\{[^}]*background", text):
+    # CSS 주석은 값 사이에 끼어도 정상이다 — 지우고 판정한다
+    css_clean = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    if not re.search(r"(body|html)\s*\{[^}]*background(?:-color)?\s*:\s*var\(", css_clean):
         bad.append("body 배경을 토큰으로 명시하지 않았다 — 뷰어 배경이 비친다")
 
     if body.strip():
@@ -162,7 +178,7 @@ def check(path: Path) -> tuple[list[str], list[str]]:
     descs = re.findall(r"\bdesc\s*:\s*((?:\"(?:[^\"\\]|\\.)*\"\s*\+?\s*)+)", text)
     over = []
     for index, raw in enumerate(descs, 1):
-        joined = "".join(re.findall(r"\"((?:[^\"\\]|\\.)*)\"", raw))
+        joined = "".join(unescape(m) for m in re.findall(r"\"((?:[^\"\\]|\\.)*)\"", raw))
         plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", joined)).strip()
         # 목표는 280자(2절 ③). 여기서 거는 선은 레퍼런스 예제의 실제 천장이다 —
         # 더 조이면 잘 쓴 explainer 까지 걸려 경고 자체를 무시하게 된다.

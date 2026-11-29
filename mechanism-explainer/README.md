@@ -37,3 +37,13 @@
 
 - 상태 변형이 없는 개념 비교(REST vs GraphQL)나 설치법 같은 사용법에는 맞지 않는다. 글과 표가 낫다.
 - 그래프 한 장으로 끝나는 것(Big-O 비교)에도 과하다.
+
+## 테스트 돌리는 법
+
+```bash
+python3 -I tests/run_tests.py
+```
+
+`scripts/check_explainer.py` 가 잡아야 할 것(중복 id · 외부 리소스 · 플레이스홀더 · 타이머 정리 · 테마 · 내레이션 360자 경계 등)을 잡는지 본다. 표준 라이브러리만 쓰고 네트워크는 쓰지 않는다. 구문 검사 케이스만 `node` 가 필요하고 없으면 건너뛴다.
+
+스크립트로 못 보는 것 — 트리거 경계, 만든 explainer 의 품질 — 은 [`evals/cases.md`](evals/cases.md) 의 케이스를 새 에이전트로 돌리고 [`references/rubric.md`](references/rubric.md) 로 채점해 `evals/results/` 에 남긴다. 브라우저 검사(`scripts/verify_browser.js`)는 자동화된 테스트가 없다.
