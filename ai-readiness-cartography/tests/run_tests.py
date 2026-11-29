@@ -163,6 +163,13 @@ class RootContext(Base):
         a = self.cats()["A"]
         self.assertEqual((a.score, a.findings), (15, []))
 
+    def test_missing_root_context_costs_two_points(self):
+        self.write("app/main.py")
+        self.write("app/AGENTS.md", "# App\n")
+        self.assertEqual(self.cats()["A"].score, 13)
+        self.write("AGENTS.md", "# Guide\n")
+        self.assertEqual(self.cats()["A"].score, 15)
+
     def test_symlinked_pair_is_counted_once(self):
         self.write("AGENTS.md", "see app/gone.py\n")
         (self.repo / "CLAUDE.md").symlink_to("AGENTS.md")
@@ -322,6 +329,187 @@ class Actions(Base):
             self.assertLessEqual(a.effort_hours, 10)
 
 
+class SubScores(Base):
+    """배점 하나하나를 값으로 고정한다. 구현을 읽지 않고도 표(references/scoring-rubric.md)와 맞는지 보이게."""
+
+    def guide(self, lines: int, extra: str = "") -> str:
+        return extra + "".join(f"line {i}\n" for i in range(lines - extra.count("\n")))
+
+    def test_b1_full_marks_only_when_every_file_is_10_to_80_lines(self):
+        self.write("AGENTS.md", self.guide(20))
+        self.assertEqual(self.cats()["B"].sub_scores["B1_Conciseness"], 4)
+        self.write("app/AGENTS.md", self.guide(5))   # 둘 중 하나만 범위 안 → 절반
+        self.assertEqual(self.cats()["B"].sub_scores["B1_Conciseness"], 2)
+
+    def test_b1_line_band_edges(self):
+        for n, want in ((9, 0), (10, 4), (80, 4), (81, 0)):
+            self.write("AGENTS.md", self.guide(n))
+            self.assertEqual(self.cats()["B"].sub_scores["B1_Conciseness"], want, n)
+
+    def test_b4_needs_a_hidden_rule_marker(self):
+        self.write("AGENTS.md", "# Guide\nplain text\n")
+        self.assertEqual(self.cats()["B"].sub_scores["B4_NonObvious"], 0)
+        self.write("AGENTS.md", "# Guide\nNote: order matters\n")
+        self.assertEqual(self.cats()["B"].sub_scores["B4_NonObvious"], 4)
+
+    def test_b_quick_keyfiles_crossrefs(self):
+        self.write("AGENTS.md", "```bash\nmake test\n```\n`a/x.py` `a/y.py` `a/z.py`\n[docs](docs/a.md)\n")
+        s = self.cats()["B"].sub_scores
+        self.assertEqual((s["B2_QuickCommands"], s["B3_KeyFiles"], s["B5_CrossRefs"]), (4, 4, 4))
+        self.write("AGENTS.md", "`a/x.py`\n[web](https://example.com)\n")   # 경로 1개는 절반, 외부 링크는 참조 아님
+        s = self.cats()["B"].sub_scores
+        self.assertEqual((s["B2_QuickCommands"], s["B3_KeyFiles"], s["B5_CrossRefs"]), (0, 2, 0))
+
+    def test_e1_ref_accuracy_scale(self):
+        """참조 없음 2 · 전부 맞음 5 · 일부 틀림 비례 · 전부 틀림 0."""
+        e1 = lambda: self.cats()["E"].sub_scores["E1_RefAccuracy"]
+        self.write("README.md", "# no refs\n")
+        self.assertEqual(e1(), 2)
+        for n in range(4):
+            self.write(f"src/f{n}.py")
+        self.write("README.md", "".join(f"`src/f{n}.py`\n" for n in range(4)))
+        self.assertEqual(e1(), 5)
+        self.write("README.md", "".join(f"`src/f{n}.py`\n" for n in range(3)) + "`src/gone.py`\n")
+        self.assertEqual(e1(), 4)    # round(5 * 3/4)
+        self.write("README.md", "`src/gone.py`\n`src/gone2.py`\n")
+        self.assertEqual(e1(), 0)
+
+    def test_e2_codeowners_and_pr_template_two_points_each(self):
+        e2 = lambda: self.cats()["E"].sub_scores["E2_CriticReview"]
+        self.assertEqual(e2(), 0)
+        self.write(".github/CODEOWNERS", "* @me\n")
+        self.assertEqual(e2(), 2)
+        self.write(".github/pull_request_template.md", "x\n")
+        self.assertEqual(e2(), 4)
+
+    def test_e3_task_validation_steps(self):
+        e3 = lambda: self.cats()["E"].sub_scores["E3_TaskValidation"]
+        self.assertEqual(e3(), 0)
+        self.write("Makefile", "test:\n")
+        self.assertEqual(e3(), 2)
+        self.write("package.json", "{}")     # 빌드 파일을 더 둬도 2점은 한 번만 (상한 4에 가려지기 전에 검사)
+        self.write("pyproject.toml", "x\n")
+        self.assertEqual(e3(), 2)
+        self.write(".husky/pre-commit", "x\n")
+        self.assertEqual(e3(), 3)
+        self.write(".github/workflows/ci.yml", "x\n")
+        self.assertEqual(e3(), 4)
+
+    def test_e4_needs_an_eval_directory(self):
+        e4 = lambda: self.cats()["E"].sub_scores["E4_PromptTests"]
+        self.assertEqual(e4(), 0)
+        self.write("evals/case.md", "x\n")
+        self.assertEqual(e4(), 2)
+
+    def test_f_points_for_ci_and_hook(self):
+        f = lambda: self.cats()["F"].score
+        self.assertEqual(f(), 0)      # 안내가 있는 module이 없으면 낡음을 잴 수 없어 6점도 없다
+        self.write(".husky/pre-push", "x\n")
+        self.assertEqual(f(), 2)
+        self.write(".github/workflows/docs.yml", "name: docs check\n")
+        self.assertEqual(f(), 4)
+
+    def test_f_drift_scales_the_six_points(self):
+        for name, late in (("a", True), ("b", False)):
+            self.write(f"{name}/AGENTS.md", "# A\n", mtime=T0)
+            self.write(f"{name}/main.py", mtime=T0 + (60 * DAY if late else 0))
+        f = self.cats()["F"]
+        self.assertEqual((f.evidence["drifted_modules"], f.score), (1, 3))
+
+    def test_f_drift_window_is_30_days(self):
+        for days, drifted in ((30, 0), (31, 1)):
+            self.write("a/AGENTS.md", "# A\n", mtime=T0)
+            self.write("a/main.py", mtime=T0 + days * DAY)
+            self.assertEqual(self.cats()["F"].evidence["drifted_modules"], drifted, days)
+
+    def test_g_points(self):
+        g = lambda: self.cats()["G"].score
+        self.assertEqual(g(), 0)
+        self.write("evals/x.md", "x\n")
+        self.assertEqual(g(), 3)
+        self.write("agent-results.json", "{}")
+        self.assertEqual(g(), 4)
+        self.write("README.md", "we keep OpenTelemetry traces\n")
+        self.assertEqual(g(), 5)
+
+    def test_c_and_d_points(self):
+        self.write("app/main.py")
+        self.write("app/AGENTS.md", "# Purpose\n# Common changes\nNote: x\n# Dependencies\n")
+        c = self.cats()["C"]
+        self.assertEqual(c.sub_scores, {"C_Q1_Owns": 4, "C_Q2_Patterns": 4, "C_Q3_NonObvious": 4,
+                                        "C_Q4_Dependencies": 4, "C_Q5_TribalStore": 0})
+        self.write("docs/adr/0001.md", "x\n")
+        self.assertEqual(self.cats()["C"].score, 20)
+        self.write("ARCHITECTURE.md", "x\n")
+        self.write("turbo.json", "{}")
+        d = self.cats()["D"]
+        self.assertEqual(d.score, 6 + 4 + 2)    # 문서 + 의존성 절(context 1개 중 1개) + workspace
+        self.write("AGENTS.md", "```mermaid\ngraph TD\n```\n")
+        self.assertEqual(self.cats()["D"].score, 6 + 3 + 4 + 2)   # 의존성 절은 context 2개 중 1개 = 절반 이상이면 4
+
+
+class Grades(unittest.TestCase):
+    def test_grade_edges(self):
+        want = {100: "AI-Native", 90: "AI-Native", 89: "AI-Ready", 75: "AI-Ready", 74: "AI-Assisted",
+                60: "AI-Assisted", 59: "AI-Fragile", 40: "AI-Fragile", 39: "AI-Hostile", 0: "AI-Hostile"}
+        for total, grade in want.items():
+            self.assertEqual(score.grade_label(total)[0], grade, total)
+
+    def test_grade_colors(self):
+        self.assertEqual([score.grade_label(t)[1] for t in (90, 75, 60, 40, 39)],
+                         ["green", "green", "amber", "amber", "red"])
+
+    def test_effort_label_edges(self):
+        want = [(0.5, "S"), (1.0, "S"), (1.01, "M"), (4.0, "M"), (4.01, "L"), (10, "L")]
+        for hours, label in want:
+            self.assertEqual(score.effort_label(hours), label, hours)
+
+
+class FixtureRepos(Base):
+    """작은 저장소 세 개로 카테고리 점수 · 총점 · 등급을 값으로 고정한다. 값은 배점표에서 손으로 셌다."""
+
+    def totals(self):
+        r = score.build_report(self.repo)
+        return {k: c.score for k, c in r.categories.items()}, r.total, r.grade
+
+    def test_bare_repo(self):
+        self.write("app/main.py")
+        # A 0(module 1개 중 0, 루트 안내 없음) · B 0 · C 0 · D 0 · E 2(참조 없음) · F 0(안내 있는 module이 없어 못 잼) · G 0
+        self.assertEqual(self.totals(), ({"A": 0, "B": 0, "C": 0, "D": 0, "E": 2, "F": 0, "G": 0}, 2, "AI-Hostile"))
+
+    def test_agents_md_only_repo_and_claude_md_only_repo_score_the_same(self):
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            self.write("app/main.py")
+            self.write("src/lib.py")
+            self.write("tests/test_a.py")
+            self.write(name, "# Guide\n```bash\nmake test\n```\n`app/main.py` `src/lib.py` `tests/test_a.py`\nNote: x\n" + "pad\n" * 4)
+            self.write("Makefile", "test:\n")
+            got = self.totals()
+            # A 루트 안내만 있고 module 3개는 안내 없음 → 0 · B 4+4+4+4+0(링크 없음) · C 0 · D 0
+            # E 5+0+2+0 · F 0 · G 0
+            self.assertEqual(got, ({"A": 0, "B": 16, "C": 0, "D": 0, "E": 7, "F": 0, "G": 0}, 23, "AI-Hostile"), name)
+            (self.repo / name).unlink()
+
+    def test_well_kept_repo(self):
+        self.write("AGENTS.md", "# Guide\n```bash\nmake test\n```\n`app/main.py` `docs/adr/0001.md` `app/AGENTS.md`\n"
+                   "Note: x\n[more](docs/adr/0001.md)\n# Dependencies\n```mermaid\ngraph TD\n```\ntelemetry\n1\n2\n3\n")
+        self.write("app/main.py")
+        self.write("app/AGENTS.md", "# Purpose\n# Common changes\nNote: x\n# Dependencies\n```bash\nmake\n```\n"
+                   "`app/main.py` `docs/adr/0001.md` `ARCHITECTURE.md`\n[up](../AGENTS.md)\n1\n2\n3\n")
+        self.write("docs/adr/0001.md", "x\n")
+        self.write("ARCHITECTURE.md", "x\n")
+        self.write("Makefile", "test:\n")
+        self.write(".husky/pre-commit", "x\n")
+        self.write(".github/workflows/docs.yml", "name: docs\n")
+        self.write(".github/CODEOWNERS", "* @me\n")
+        self.write(".github/pull_request_template.md", "x\n")
+        self.write("evals/case.md", "x\n")
+        self.write("agent-results.json", "{}")
+        # A 15 · B 20 · C 20 · D 6+3+4=13 · E 5+4+4+2=15 · F 6+2+2=10 · G 3+1+1=5
+        got = self.totals()
+        self.assertEqual(got, ({"A": 15, "B": 20, "C": 20, "D": 13, "E": 15, "F": 10, "G": 5}, 98, "AI-Native"))
+
+
 class Template(Base):
     TEXT = (ROOT / "assets" / "template.html").read_text(encoding="utf-8")
     SLOTS = set(fill.RE_SLOT.findall(TEXT))
@@ -374,6 +562,15 @@ class Template(Base):
         r = subprocess.run([sys.executable, "-I", str(FILL), str(data), "-o", str(fill.TEMPLATE)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
         self.assertEqual(fill.TEMPLATE.read_text(encoding="utf-8"), self.TEXT)
+
+    def test_action_title_and_impact_are_escaped(self):
+        data = score.serialize(score.build_report(self.repo))
+        data["actions"] = [{"category": "A", "effort": "S", "effort_hours": 0.5,
+                            "title": "<script>x</script>", "impact": "a & b"}]
+        out = fill.auto_values(data)["ACTION_ITEMS"]
+        self.assertNotIn("<script>", out)
+        self.assertIn("&lt;script&gt;", out)
+        self.assertIn("a &amp; b", out)
 
     def test_values_are_escaped(self):
         data = score.serialize(score.build_report(self.repo))
