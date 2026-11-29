@@ -413,6 +413,14 @@ class EvalGrader(Base):
         r = self.grade(self.GOOD.replace("쿠폰 코드 —", "쿠폰 코드 (WELCOME10, key) —"))
         self.assertEqual(r["leaked_identifiers"], [])
 
+    def test_underscore_prefixed_identifiers_are_caught_in_both_forms(self):
+        for word in ["_lookup_cache", "lookup_cache", "_find_coupon", "find_coupon",
+                     "_COUPON_TABLE", "COUPON_TABLE", "_used_by_user", "used_by_user"]:
+            with self.subTest(word=word):
+                r = self.grade(self.GOOD.replace("쿠폰 코드 —", f"쿠폰 코드 ({word}) —"))
+                self.assertTrue(r["leaked_identifiers"], word)
+                self.assertFalse(r["pass"], word)
+
     def test_identifier_match_needs_word_boundary(self):
         # "discounted"는 식별자 discount와 다른 단어다
         r = self.grade(self.GOOD.replace("쿠폰 코드 —", "쿠폰 코드 (discounted) —"))

@@ -49,7 +49,7 @@ def fixture_identifiers(fixture: Path) -> set[str]:
                     if isinstance(k, ast.Constant) and isinstance(k.value, str)
                     and re.fullmatch(r"[a-z_][a-z0-9_]*", k.value)
                 )
-    ids = {i.lstrip("_") for i in ids}
+    ids |= {i.lstrip("_") for i in ids}  # 밑줄 붙은 꼴과 뗀 꼴을 둘 다 찾는다
     return {i for i in ids if len(i) >= 4}  # 3자 이하("key" 등)는 일반 영어와 겹쳐 뺀다
 
 
