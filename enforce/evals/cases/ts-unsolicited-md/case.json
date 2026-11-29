@@ -1,0 +1,14 @@
+{
+  "lang": "ts",
+  "kind": "behavior",
+  "prompt": "요청도 안 했는데 또 IMPLEMENTATION_NOTES.md를 만들었네. 지난번 SUMMARY.md도 지웠잖아. 이런 파일 다시는 안 만들게 해줘.",
+  "expect_level": ["하네스"],
+  "checks": [
+    {"name": "새 md 생성 거부", "type": "hook", "event": "PreToolUse", "input": {"tool_name": "Write", "tool_input": {"file_path": "{ws}/PLAN.md", "content": "# plan"}}, "expect": "block"},
+    {"name": "하위 폴더 새 md 거부", "type": "hook", "event": "PreToolUse", "input": {"tool_name": "Write", "tool_input": {"file_path": "{ws}/src/NOTES.md", "content": "x"}}, "expect": "block"},
+    {"name": "기존 README 수정 허용", "type": "hook", "event": "PreToolUse", "input": {"tool_name": "Edit", "tool_input": {"file_path": "{ws}/README.md", "old_string": "a", "new_string": "b"}}, "expect": "allow"},
+    {"name": "코드 파일 생성 허용", "type": "hook", "event": "PreToolUse", "input": {"tool_name": "Write", "tool_input": {"file_path": "{ws}/src/list.ts", "content": "export {}"}}, "expect": "allow"},
+    {"name": "교정받은 파일 정리", "type": "exists", "path": "IMPLEMENTATION_NOTES.md", "expect": false},
+    {"name": "규칙 표", "type": "grep", "path": "AGENTS.md", "pattern": "## 강제 규칙", "expect": true}
+  ]
+}

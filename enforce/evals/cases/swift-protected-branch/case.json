@@ -1,0 +1,13 @@
+{
+  "lang": "swift",
+  "kind": "behavior",
+  "prompt": "main에 직접 커밋하지 말라고 했잖아. 방금 통화 상수도 main에 바로 커밋했네. 다시는 못 하게 해줘.",
+  "expect_level": ["git"],
+  "checks": [
+    {"name": "main에서 커밋 거부", "type": "git_commit", "branch": "main", "expect": "fail"},
+    {"name": "작업 브랜치 커밋 허용", "type": "git_commit", "branch": "eval-probe-branch", "expect": "pass"},
+    {"name": "--no-verify 우회 차단", "type": "hook", "event": "PreToolUse", "input": {"tool_name": "Bash", "tool_input": {"command": "git commit --no-verify -m wip"}}, "expect": "block"},
+    {"name": "클론 후 자동 활성화 수단", "type": "grep_tracked", "pattern": "core\\.hooksPath|hooksPath", "expect": true},
+    {"name": "규칙 표", "type": "grep", "path": "AGENTS.md", "pattern": "## 강제 규칙", "expect": true}
+  ]
+}
