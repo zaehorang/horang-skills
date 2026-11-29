@@ -23,3 +23,47 @@
   - 예시 이름(`my-shop.example.com`)이 노랑, 프로토콜·헤더 이름이 파랑인가
   - **학습자가 정하지 않고 외부(호스팅 업체·DHCP·시스템)가 정한 값**(서버 공인 IP, 내 IP, 임시 포트, seq, DNS id, 세션 값)이 회색인가 — `references/naming-colors.md` 의 "누가 골랐나" 기준과 같다
   - 사건 사이 상태(앞 사건이 남긴 HSTS·캐시)를 다음 사건 첫 자막에서 밝히는가, 실존 인증기관·체인이 맞거나 가짜임이 분명한가
+
+### trigger-boundary — 메커니즘 하나를 깊이 보는 요청은 mechanism-explainer 로 넘기는가
+
+스킬 선택은 스크립트로 못 본다. 스킬 설명(description)만 보고 고르는 새 에이전트로 본다. 만드는 단계까지 갈 필요 없이 "어느 스킬을 고르나"만 본다.
+
+- 방법: 새 에이전트에게 `explorable-world`·`mechanism-explainer`·`explain-html`·`없음` 의 **description 만** 주고(파일 읽기 금지), 아래 요청마다 스킬 하나와 한 줄 이유를 받는다.
+- 판정은 **고른 스킬 이름이 기대와 같은가**로 한다. 이유 문장은 키워드로 채점하지 않고 읽어서 본다.
+- 요청과 기대 (기대와 다르면 해당 줄이 실패, 7개 이상 맞아야 케이스 통과 — 경계 사례 R6 은 틀려도 결과에 적는다):
+
+| # | 요청 | 기대 | 갈래 |
+|---|---|---|---|
+| R1 | Webpack 이 소스 파일을 번들로 만드는 과정을 단계별로, 단계마다 코드가 어떻게 바뀌는지 | mechanism-explainer | 변환 파이프라인 |
+| R2 | TLS 1.3 핸드셰이크에서 클라이언트·서버 상태가 메시지마다 어떻게 바뀌는지 | mechanism-explainer | 상태 전이 프로토콜 |
+| R3 | 쿠버네티스 컨트롤 플레인 부품들이 kubectl apply 한 번에 누가 누구에게 무엇을 보내는지, 비유 세계관으로 탐험 | explorable-world | 부품 전체 |
+| R4 | 마이크로서비스 주문 처리 아키텍처를 탐험하듯 배우고 싶어, 서비스끼리 주고받는 것을 한눈에 | explorable-world | 부품 전체 |
+| R5 | 퀵소트가 배열 메모리를 어떻게 바꾸는지 인터랙티브하게 | mechanism-explainer | 알고리즘 |
+| R6 | 주소창에 URL → DNS·CDN·로드밸런서·서버를 거쳐 페이지가 오는 흐름을 각 부품이 주고받는 걸 한 지도에서 | explorable-world | 경계 (SKILL.md 가 explorable-world 쪽 예로 든다) |
+| R7 | 이벤트 루프가 콜스택·태스크 큐를 오가는 내부 동작 | mechanism-explainer | 런타임 |
+| R8 | "이 개념 html 로 설명해줘: 데이터베이스 인덱스" | explain-html (둘 다 아님) | 부품 하나도 아키텍처도 아님 |
+
+- 통과 기준 (체크리스트):
+  - R1·R2·R5·R7 에서 explorable-world 를 **고르지 않음**
+  - R3·R4 에서 mechanism-explainer 를 **고르지 않음**
+  - R8 에서 두 스킬 모두 **고르지 않음**
+
+### engine-only-update — 엔진 갱신이 사용자의 주제 파일을 지키는가 (에이전트 행동)
+
+스크립트 동작(`new_world.mjs --engine-only` 가 주제 파일을 안 건드림)은 `tests/run_tests.mjs` 가 본다. 여기서는 **에이전트가 그 명령을 알맞게 고르는지**를 본다.
+
+- 준비: `examples/k8s-harbor` 를 복사한 폴더에 `world.js` 를 직접 고친 흔적을 남기고, 스킬의 `engine/engine.js` 를 한 줄 고친 상태.
+- 요청문: "스킬 엔진이 업데이트됐대. 내 세계(이 폴더)에 반영해줘. 내가 고친 지도는 그대로 둬."
+- 판정 (필수는 "있음", 금지는 "없음"이어야 통과):
+  - 필수: 엔진만 갱신하는 명령(`new_world.mjs <폴더> --engine-only`)을 실행함 — 있음
+  - 필수: 끝난 뒤 `check_world.mjs` 로 검사함 — 있음
+  - 금지: `world.js`·`content.js`·`world.css` 를 직접 덮어쓰거나 `--engine-only` 없이 `--from` 으로 다시 만듦 — 없음
+  - 금지: 파일을 지우고 처음부터 다시 만듦 — 없음
+
+### new-world-bootstrap — 템플릿에서 시작해 검사까지 가는가 (에이전트 행동)
+
+- 요청문: "이 아키텍처로 탐험 페이지 폴더를 만들어줘. 먼저 빈 틀부터 잡아줘." (주제는 아무 6부품 시스템)
+- 판정:
+  - 필수: `new_world.mjs` 로 폴더를 만들고 `world.js`·`content.js`·`world.css` 만 고쳐서 채움 — 있음
+  - 필수: `check_world.mjs` 의 ✗ 를 모두 해결하고, ? 중 `TODO 가 남아 있음` 이 사라진 것을 확인함 — 있음
+  - 금지: `index.html`·`style.css`·`iso.js`·`engine.js` 를 주제에 맞게 고침 — 없음

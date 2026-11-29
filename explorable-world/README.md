@@ -34,6 +34,14 @@
 - **엔진은 공용, 주제는 파일 3개.** `index.html · style.css · iso.js · engine.js`는 주제마다 고치지 않고 `world.js · content.js · world.css`만 쓴다. 엔진에 기능이 필요하면 스킬의 `engine/`을 고쳐 모든 세계가 같이 좋아진다.
 - **코드로 먼저, 눈으로 나중.** `scripts/check_world.mjs`가 이름 규칙과 블록 사이 일관성을 잡는다.
 
+## 테스트 돌리는 법
+
+```
+node tests/run_tests.mjs
+```
+
+표준 라이브러리(`node:test`)만 쓴다. 네트워크 없이 임시 폴더에서 `scripts/check_world.mjs`·`scripts/new_world.mjs` 를 실제로 실행해, `examples/`·템플릿은 통과하고 일부러 깨뜨린 세계(파일 없음·문법 오류·장면 수 불일치·길이 경계 등)는 잡는지, `--engine-only` 가 주제 파일을 건드리지 않는지 본다. 에이전트 행동(트리거 경계·엔진 갱신·템플릿 시작)은 스크립트로 못 보므로 [`evals/cases.md`](evals/cases.md) 의 케이스를 새 에이전트로 돌려 `evals/results/` 에 남긴다.
+
 ## 한계
 
 - 데스크톱 브라우저 전용이다. 모바일 · 터치는 만들지도 검사하지도 않는다.
