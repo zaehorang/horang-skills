@@ -15,7 +15,7 @@ herdr로 다른 pane에 일을 넘길 때 **모델 · 추론 강도 · 권한** 
 
 ## 어떻게 쓰나
 
-`dev` bundle에 있다 → [설치](../docs/install.md). herdr pane 안(`HERDR_ENV=1`)에서만 동작한다.
+`npx skills add zaehorang/horang-skills --skill herdr-dispatch` → [설치](../docs/install.md). herdr pane 안(`HERDR_ENV=1`)에서만 동작한다.
 
 > 옆 pane에서 리뷰어 띄워줘
 > codex한테 시켜줘

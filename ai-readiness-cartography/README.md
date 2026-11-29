@@ -10,7 +10,7 @@
 
 ## 설치
 
-`dev` bundle에 있다 → [설치](../docs/install.md)
+`npx skills add zaehorang/horang-skills --skill ai-readiness-cartography` → [설치](../docs/install.md)
 
 필요한 것: Python 3.11+. 다른 패키지는 없다. git이 있으면 낡음 판정이 정확하다.
 

@@ -17,7 +17,7 @@
 
 ## 어떻게 쓰나
 
-bundle에 없다. 폴더 복사로 설치한다 → [설치](../docs/install.md)
+`npx skills add zaehorang/horang-skills --skill behavior-spec-extraction` → [설치](../docs/install.md)
 
 > 이 코드 명세로 뽑아줘
 > 마이그레이션 전에 현재 동작을 문서로 남겨줘
