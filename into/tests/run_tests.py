@@ -20,6 +20,7 @@ SCRIPT_HEADER = ["칸", "시간", "화면", "말"]
 DESC_MAX = 1024
 SHORTS_MAX = 60            # SKILL.md: "60초 안쪽 세로 영상"
 LONGFORM_RANGE = (8 * 60, 15 * 60)   # SKILL.md: "8~15분 가로 영상"
+SHORTS_MATERIALS = {"PR", "저장소", "논문", "개념", "커리큘럼", "그 밖"}
 SKILL_HEADINGS = ["## 언제 쓰나", "## 포맷", "## 결과 모양", "## 순서", "## 쓰는 법", "## 근거와 하지 말 것"]
 TIME = re.compile(r"^(\d+):([0-5]\d)–(\d+):([0-5]\d)$")
 LINK = re.compile(r"\]\(((?:formats|outputs)/[\w-]+\.md)\)")
@@ -39,6 +40,9 @@ def table(text: str, header: list[str]) -> list[list[str]] | None:
     lines = text.splitlines()
     for i, line in enumerate(lines):
         if split(line) == header:
+            sep = split(lines[i + 1]) if i + 1 < len(lines) else []
+            if len(sep) != len(header) or not all(re.fullmatch(r":?-{3,}:?", c) for c in sep):
+                return None        # 구분선이 없거나 열 수가 다르면 표로 보지 않는다
             rows = []
             for row in lines[i + 2:]:
                 if not row.startswith("|"):
@@ -153,7 +157,11 @@ def check_skill(root: Path) -> list[str]:
         if not rows:
             errs.append("outputs/shorts.md: 자료별 표가 없다")
         for r in rows:
-            if not any(r[0] in title for title in formats.values()):
+            if len(r) != 4 or not all(r):
+                errs.append(f"outputs/shorts.md: 자료별 표 행이 4칸이 아니거나 빈칸이 있다 {r}")
+            elif r[0] not in SHORTS_MATERIALS:
+                errs.append(f"outputs/shorts.md: 알 수 없는 자료 '{r[0]}'")
+            elif not any(r[0] in title for title in formats.values()):
                 errs.append(f"outputs/shorts.md: 자료 '{r[0]}' 이 어느 포맷 제목에도 없다")
     if "outputs/longform.md" in files:
         t = (root / "outputs/longform.md").read_text(encoding="utf-8")
@@ -289,6 +297,17 @@ class ScriptTable(unittest.TestCase):
         self.assertTrue(check_script_table("s", "# x\n", 1, 60))
 
 
+class TableSeparator(unittest.TestCase):
+    def test_separator_forms(self):
+        h = "| 가 | 나 |\n"
+        self.assertEqual(table(h + "|---|---|\n| a | b |\n", ["가", "나"]), [["a", "b"]])
+        self.assertEqual(table(h + "| :--- | ---: |\n| a | b |\n", ["가", "나"]), [["a", "b"]])
+        self.assertIsNone(table(h + "\n| a | b |\n", ["가", "나"]))
+        self.assertIsNone(table(h + "|---|\n| a | b |\n", ["가", "나"]))
+        self.assertIsNone(table(h + "|--|--|\n| a | b |\n", ["가", "나"]))
+        self.assertIsNone(table(h, ["가", "나"]))
+
+
 class Frontmatter(unittest.TestCase):
     def test_parse(self):
         fm = frontmatter("---\nname: into\ndescription: 가나다 - 'a: b'\n---\n# t\n")
@@ -361,6 +380,28 @@ class WholeSkillMutationsInTemp(unittest.TestCase):
 
     def test_shorts_material_not_a_format(self):
         self.assertTrue(self.broken("outputs/shorts.md", "| 논문 | 핵심 결과 하나 |", "| 특허 | 핵심 결과 하나 |"))
+
+    def test_table_separator_blank(self):
+        self.assertTrue(self.broken("formats/pr.md", "|---|---|---|\n", "\n"))
+
+    def test_table_separator_wrong_columns(self):
+        self.assertTrue(self.broken("formats/pr.md", "|---|---|---|\n", "|---|---|\n"))
+
+    def test_shorts_table_row_truncated(self):
+        errs = self.broken("outputs/shorts.md", "| 논문 | 핵심 결과 하나 | 방법(참가자 하나) | 배경. `한계`는 **버리지 않고** 조건으로 |", "| 논문 |")
+        self.assertTrue(any("4칸" in e for e in errs))
+
+    def test_shorts_table_empty_name(self):
+        errs = self.broken("outputs/shorts.md", "| 논문 | 핵심 결과 하나 |", "|  | 핵심 결과 하나 |")
+        self.assertTrue(any("4칸" in e for e in errs))
+
+    def test_shorts_table_unknown_name(self):
+        errs = self.broken("outputs/shorts.md", "| 논문 | 핵심 결과 하나 |", "| 논 | 핵심 결과 하나 |")
+        self.assertTrue(any("알 수 없는" in e for e in errs))
+
+    def test_shorts_material_without_matching_format_title(self):
+        errs = self.broken("formats/curriculum.md", "# 도메인 전문가 커리큘럼", "# 도메인 전문가 과정")
+        self.assertTrue(any("어느 포맷 제목에도 없다" in e for e in errs))
 
     def test_readme_drops_link(self):
         self.assertTrue(self.broken("README.md", "[퀴즈](outputs/quiz.md)", "퀴즈"))
