@@ -219,13 +219,20 @@ def check_terms(text: str, line_no: int) -> list[Finding]:
     # 권장 표현으로 쓰인 조건절은 모호한 용어 검사 대상에서 뺀다
     cleaned = re.sub(r"상태(에서|로|가 아니|일 때)", " ", cleaned)
     lowered = cleaned.lower()
-    for term, advice in TECH_ERROR.items():
+
+    def has(term: str) -> bool:
+        # 영어 용어는 앞이 영문자·숫자·_가 아니어야 한다 ("amount" 안의 "mount"는 제외).
+        # \b는 한글도 단어 문자로 보므로 쓰지 않는다 ("외부API", "화면을render"는 잡아야 한다)
         needle = term.lower()
-        if needle in lowered:
+        if needle.isascii():
+            return re.search(r"(?<![A-Za-z0-9_])" + re.escape(needle), lowered) is not None
+        return needle in lowered
+
+    for term, advice in TECH_ERROR.items():
+        if has(term):
             found.append(Finding("ERROR", line_no, f"구현 용어 '{term}' — {advice} 바꾼다"))
     for term, advice in TECH_WARN.items():
-        needle = term.lower()
-        if needle in lowered:
+        if has(term):
             found.append(Finding("WARN", line_no, f"모호한 용어 '{term}' — {advice} 바꾸는 편이 낫다"))
     return found
 

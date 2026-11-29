@@ -24,6 +24,15 @@
 
 절차는 [SKILL.md](SKILL.md), 번역 규칙은 [references/translation-rules.md](references/translation-rules.md)에 있다.
 
+## 테스트 돌리는 법
+
+```bash
+python3 -I tests/run_tests.py                       # 린트 · eval 채점기 단위 테스트 (표준 라이브러리만)
+python3 -I evals/grade_spec.py <명세.md>            # eval 채점: 구현 용어 · 식별자 누출 (빠진 동작은 rubric 체크리스트로 사람이 판정)
+```
+
+트리거 케이스와 eval 절차는 [evals/cases.md](evals/cases.md), 돌린 기록은 `evals/results/`에 있다.
+
 ## 설계에서 정한 것
 
 - **파일 단위로 자르지 않는다.** 한 클래스가 세 가지 일을 하면 명세 셋, 다섯 파일이 한 화면을 만들면 명세 하나. 경계가 틀리면 이후가 전부 틀리므로 목록을 먼저 보여주고 동의받는다.
