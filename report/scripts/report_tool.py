@@ -34,7 +34,7 @@ window.addEventListener("load", () => {
   const pages = [...document.querySelectorAll("section.page")];
   const pageOf = el => pages.findIndex(p => p.contains(el)) + 1;
 
-  // 1) 넘침: 바닥글 윗선보다 아래로 내려간 요소가 있는가
+  // 1) 넘침: 바닥글 윗선 4mm 위보다 아래로 내려간 요소가 있는가
   const overflow = pages.map((s, i) => {
     const top = s.getBoundingClientRect().top;
     const foot = s.querySelector(".foot");
@@ -45,7 +45,7 @@ window.addEventListener("load", () => {
       const b = e.getBoundingClientRect().bottom - top;
       if (b > maxB) maxB = b;
     });
-    return {page: i + 1, used_mm: Math.round(maxB * MM), limit_mm: Math.round(limit * MM), over: maxB > limit - 4};
+    return {page: i + 1, used_mm: Math.round(maxB * MM), limit_mm: Math.round(limit * MM), over: maxB > limit - 4 / MM};
   });
 
   // 텍스트 블록 안에서 글자별 줄 위치를 구한다
@@ -160,12 +160,27 @@ def cmd_check(a) -> int:
 def cmd_render(a) -> int:
     report = os.path.abspath(a.report)
     pdf = os.path.abspath(a.pdf or os.path.splitext(report)[0] + ".pdf")
-    subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={pdf}", "file://" + report],
-                   capture_output=True, timeout=180)
-    if not os.path.exists(pdf):
-        print("PDF 생성 실패", file=sys.stderr)
+    # 이전 PDF가 있어도 이번 렌더가 실패하면 실패로 보고하도록, 실행마다 고유한 임시 파일(같은 폴더)로 만든 뒤
+    # 종료 코드 0이고 내용이 %PDF로 시작할 때만 바꿔 넣는다. 정리는 자기 임시 파일만 한다.
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=".report_render_", suffix=".pdf", dir=os.path.dirname(pdf))
+    except OSError as e:   # 출력 폴더가 없거나 쓸 수 없다
+        print(f"PDF 생성 실패: 출력 폴더에 쓸 수 없다 ({e.strerror}: {os.path.dirname(pdf)})", file=sys.stderr)
         return 2
+    os.close(fd)
+    try:
+        run = subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                              f"--print-to-pdf={tmp}", "file://" + report],
+                             capture_output=True, timeout=180)
+        with open(tmp, "rb") as f:
+            head = f.read(4)
+        if run.returncode != 0 or head != b"%PDF":
+            print("PDF 생성 실패", file=sys.stderr)
+            return 2
+        os.replace(tmp, pdf)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     info = subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout if shutil.which("pdfinfo") else ""
     pages = re.search(r"Pages:\s+(\d+)", info)
     print(f"PDF: {pdf}" + (f"  ({pages.group(1)}쪽)" if pages else ""))
