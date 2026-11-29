@@ -17,7 +17,7 @@
 
 ## 어떻게 쓰나
 
-bundle에 없다. 폴더 복사로 설치한다 → [설치](../docs/install.md)
+`npx skills add zaehorang/horang-skills --skill blog-review` → [설치](../docs/install.md)
 
 > 이 글 같이 읽자 (URL)
 > /blog-review URL
@@ -28,7 +28,6 @@ bundle에 없다. 폴더 복사로 설치한다 → [설치](../docs/install.md)
 
 - **해석을 먼저 깔지 않는다.** 내 해석을 먼저 보여주면 사용자는 그걸 따라 읽고, 그 순간 리뷰는 실패한다.
 - **방법만 담고 값은 프로젝트가 정한다.** 저장 경로, 태그 어휘, 진행 주기, 노트 깊이 기준은 사람마다 다르다. 스킬은 "정해야 한다"만 말하고, 값은 프로젝트의 `AGENTS.md`에서 읽는다. 이 repo의 [취향 분리 원칙](../docs/principles.md)이 이 스킬에서 나왔다.
-- **그래서 bundle에 없다.** 플러그인으로 깔면 프로젝트 설정 없이 바로 쓸 것처럼 보이는데, 이 스킬은 프로젝트 규칙이 먼저다.
 - **교정 전 원문을 남긴다.** `scripts/write_raw.py`가 노트와 raw 파일이 형제 디렉터리인지 검증한다. 이 두 경로만은 프로젝트가 바꿀 수 없다.
 
 ## 한계

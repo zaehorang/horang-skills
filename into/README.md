@@ -60,7 +60,7 @@ ASD-STE100으로 이 RFC 설명해줘 <문서>
 
 ## 설치
 
-`study` bundle에 있다 → [설치](../docs/install.md)
+`npx skills add zaehorang/horang-skills --skill into` → [설치](../docs/install.md)
 
 그림 파일이나 슬라이드까지 원하면 그리는 스킬이 하나 있어야 한다. 예: [visualize](https://github.com/careerhackeralex/visualize)
 

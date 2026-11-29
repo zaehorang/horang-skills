@@ -1,6 +1,6 @@
 ---
 name: behavior-spec-extraction
-description: 기존 구현을 읽어 그 기술을 모르는 사람도 검수할 수 있는 "관측 가능한 동작" 명세(Markdown)로 역추출한다. Goal · Triggers · Inputs · Outputs · Edge cases · Acceptance 6섹션 템플릿으로 쓰고, 클래스/메서드 이름과 프레임워크 용어를 명세에서 제거하며, 번들된 린터(`scripts/lint_spec.py`)로 구현 누출과 검증 불가능한 Acceptance를 막는다. 다음 같은 요청에 트리거: "이 코드 명세로 뽑아줘", "기능 명세 작성해줘", "동작 명세", "spec 역추출", "reverse-engineer a spec", "behavior spec", "이 Unity 코드를 React로 옮기게 명세로 정리해줘", "레거시 코드가 뭘 하는지 비개발자도 읽게 정리해줘", "마이그레이션 전에 현재 동작을 문서로 남겨줘", "인수인계용으로 이 모듈 동작 정리해줘". 마이그레이션·재구현·인수인계·요구사항 검수처럼 "구현이 아니라 동작을 글로 확정"해야 하는 상황이면 키워드가 정확히 일치하지 않아도 트리거한다. 산출물은 항상 Markdown 명세 파일이며, 코드 블록이나 API 이름을 담지 않는다.
+description: '기존 구현을 읽어 그 기술을 모르는 사람도 검수할 수 있는 "관측 가능한 동작" 명세(Markdown)로 역추출한다. Goal · Triggers · Inputs · Outputs · Edge cases · Acceptance 6섹션 템플릿으로 쓰고, 클래스/메서드 이름과 프레임워크 용어를 명세에서 제거하며, 번들된 린터(`scripts/lint_spec.py`)로 구현 누출과 검증 불가능한 Acceptance를 막는다. 다음 같은 요청에 트리거: "이 코드 명세로 뽑아줘", "기능 명세 작성해줘", "동작 명세", "spec 역추출", "reverse-engineer a spec", "behavior spec", "이 Unity 코드를 React로 옮기게 명세로 정리해줘", "레거시 코드가 뭘 하는지 비개발자도 읽게 정리해줘", "마이그레이션 전에 현재 동작을 문서로 남겨줘", "인수인계용으로 이 모듈 동작 정리해줘". 마이그레이션·재구현·인수인계·요구사항 검수처럼 "구현이 아니라 동작을 글로 확정"해야 하는 상황이면 키워드가 정확히 일치하지 않아도 트리거한다. 산출물은 항상 Markdown 명세 파일이며, 코드 블록이나 API 이름을 담지 않는다.'
 ---
 
 # Behavior Spec Extraction

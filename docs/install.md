@@ -2,28 +2,36 @@
 
 두 가지 방법이 있다. 둘 다 같은 파일을 쓴다.
 
-## Claude Code 플러그인으로
+## npx로 (권장)
 
-marketplace를 한 번 등록하면 bundle 단위로 설치한다.
+[`skills`](https://github.com/vercel-labs/skills) CLI가 이 저장소에서 `SKILL.md`가 있는 폴더를 찾아 에이전트의 스킬 디렉터리에 넣는다. Node.js가 필요하다.
 
+```bash
+npx skills add zaehorang/horang-skills --list                   # 설치할 수 있는 스킬 보기
+npx skills add zaehorang/horang-skills                          # 목록에서 골라 설치
+npx skills add zaehorang/horang-skills --skill into             # 하나만
+npx skills add zaehorang/horang-skills --skill report --skill presentation   # 여러 개
 ```
-/plugin marketplace add zaehorang/horang-skills
-/plugin install study@horang-skills
-/plugin install dev@horang-skills
-/plugin install deliver@horang-skills
-```
 
-| bundle | 스킬 |
+| 옵션 | 뜻 |
 |---|---|
-| `study` | `into` · `mechanism-explainer` · `explorable-world` |
-| `dev` | `ai-readiness-cartography` · `herdr-dispatch` |
-| `deliver` | `report` · `presentation` |
+| `-g` | 모든 프로젝트에서 쓰도록 사용자 디렉터리(`~/.claude/skills/` 등)에 넣는다. 없으면 현재 프로젝트에 넣는다 |
+| `-a <agent>` | 넣을 에이전트를 고른다. `-a claude-code -a codex`. 없으면 설치된 에이전트를 감지해 고르게 한다 |
+| `--copy` | symlink 대신 복사한다. 에이전트 여러 곳에 넣을 때 기본은 원본 한 벌 + symlink다 |
 
-- 설치한 스킬은 `/study:mechanism-explainer`처럼 bundle 이름이 앞에 붙는다. auto-trigger는 그대로 동작한다.
-- third-party marketplace는 자동 업데이트가 꺼져 있다. 갱신은 `claude plugin update study@horang-skills`로 한다.
-- bundle에 없는 스킬(`blog-review` · `behavior-spec-extraction`)은 아래 폴더 복사로 설치한다.
+### 갱신
 
-## 폴더 복사로 (모든 에이전트)
+자동 업데이트는 없다. 직접 돌린다.
+
+```bash
+npx skills check           # 새 버전이 있는 스킬만 확인
+npx skills update          # 전부
+npx skills update into     # 하나만
+```
+
+`main` 브랜치에서 그 스킬 폴더의 내용이 바뀌었을 때만 새 버전으로 잡힌다.
+
+## 폴더 복사로
 
 스킬 폴더를 통째로 스킬 디렉터리에 복사(또는 symlink)하면 끝이다.
 

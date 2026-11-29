@@ -20,7 +20,7 @@
 
 ## 어떻게 쓰나
 
-`deliver` bundle에 있다 → [설치](../docs/install.md)
+`npx skills add zaehorang/horang-skills --skill report` → [설치](../docs/install.md)
 
 > 결과 보고서 만들어줘
 > 페이지가 애매하게 나뉜다, 보고서 가독성 올려줘
