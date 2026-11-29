@@ -8,3 +8,6 @@ auth.json
 *.sqlite-*
 history.jsonl
 .env
+
+# 개인 학습용 산출물 (스킬에서 생성)
+.local/

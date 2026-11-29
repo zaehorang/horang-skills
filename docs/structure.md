@@ -20,7 +20,7 @@
 
 repo root의 `.claude-plugin/marketplace.json`이 plugin bundle을 정의한다. bundle은 스킬 폴더를 옮기지 않고 폴더 목록만 가리키므로, 플러그인으로 깔든 폴더를 복사하든 같은 파일이 쓰인다.
 
-bundle에 넣지 않는 스킬도 있다. 사람마다 값이 달라 프로젝트 설정이 먼저인 것(`blog-review`), 프로젝트에 hook과 파일을 놓는 설치형(`harness-backlog`)이 그렇다.
+bundle에 넣지 않는 스킬도 있다. 사람마다 값이 달라 프로젝트 설정이 먼저인 것(`blog-review`)이 그렇다.
 
 ## 예시
 
