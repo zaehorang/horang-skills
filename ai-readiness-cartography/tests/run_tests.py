@@ -387,11 +387,12 @@ class SubScores(Base):
         self.assertEqual(e3(), 0)
         self.write("Makefile", "test:\n")
         self.assertEqual(e3(), 2)
+        self.write("package.json", "{}")     # 빌드 파일을 더 둬도 2점은 한 번만 (상한 4에 가려지기 전에 검사)
+        self.write("pyproject.toml", "x\n")
+        self.assertEqual(e3(), 2)
         self.write(".husky/pre-commit", "x\n")
         self.assertEqual(e3(), 3)
         self.write(".github/workflows/ci.yml", "x\n")
-        self.assertEqual(e3(), 4)
-        self.write("package.json", "{}")     # 빌드 파일을 더 둬도 2점은 한 번만
         self.assertEqual(e3(), 4)
 
     def test_e4_needs_an_eval_directory(self):
