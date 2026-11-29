@@ -219,7 +219,23 @@ class ExternalResources(Base):
 
     def test_lookalike_font_host_fails(self):
         link = '<link rel="stylesheet" href="https://fonts.googleapis.com.evil.example/a.css">'
-        self.assertEqual(self.bad(page(link)), [], "접두사 일치만 보므로 현재는 통과 — 동작을 고정해 둔다")
+        self.assertFlag(self.bad(page(link)), "fonts.googleapis.com.evil.example")
+
+    def test_userinfo_trick_on_font_host_fails(self):
+        link = '<link rel="stylesheet" href="https://fonts.googleapis.com@evil.example/a.css">'
+        self.assertFlag(self.bad(page(link)), "evil.example")
+
+    def test_font_host_over_plain_http_fails(self):
+        link = '<link rel="stylesheet" href="http://fonts.googleapis.com/css">'
+        self.assertFlag(self.bad(page(link)), "외부 리소스")
+
+    def test_font_host_with_explicit_port_is_still_that_host(self):
+        link = '<link rel="stylesheet" href="https://fonts.googleapis.com:443/css">'
+        self.assertEqual(self.bad(page(link)), [])
+
+    def test_gstatic_font_host_is_allowed(self):
+        link = '<link rel="preload" href="https://fonts.gstatic.com/s/x.woff2">'
+        self.assertEqual(self.bad(page(link)), [])
 
     def test_remote_css_url_fails(self):
         self.assertFlag(self.bad(page('<div style="background:url(https://example.com/a.png)"></div>')), "외부 리소스")
@@ -314,8 +330,11 @@ class ThemeAndMotion(Base):
     def test_root_with_space_before_brace_is_accepted(self):
         self.assertEqual(self.bad(replace(page(), ":root{--bg:#fff}", ":root {--bg:#fff}")), [])
 
-    def test_body_background_without_token_still_counts(self):
-        self.assertEqual(self.bad(replace(page(), "body{background:var(--bg)}", "body{background:#fff}")), [])
+    def test_body_background_must_be_a_token(self):
+        self.assertFlag(self.bad(replace(page(), "body{background:var(--bg)}", "body{background:#fff}")), "body 배경")
+
+    def test_background_color_token_is_accepted(self):
+        self.assertEqual(self.bad(replace(page(), "body{background:var(--bg)}", "body{background-color: var(--bg)}")), [])
 
     def test_html_background_counts_for_page_background(self):
         self.assertEqual(self.bad(replace(page(), "body{background:var(--bg)}", "html{background:var(--bg)}")), [])
@@ -370,8 +389,13 @@ class NarrationLength(Base):
         self.assertFlag(self.warn(text), "361자")
 
     def test_escaped_quote_does_not_end_the_string(self):
-        # 따옴표 이스케이프(\\")는 글자 수에 원문 그대로 3자(가·\·")로 센다 — 현재 동작을 고정
-        self.assertFlag(self.warn(with_desc('가\\"' * 121)), "363자")
+        # 화면에는 가" 두 글자다 — 역슬래시는 세지 않는다. 180쌍=360자 통과, 181쌍=362자 경고
+        self.assertEqual(self.warn(with_desc('가\\"' * 180)), [])
+        self.assertFlag(self.warn(with_desc('가\\"' * 181)), "362자")
+
+    def test_other_escapes_count_as_one_char(self):
+        self.assertEqual(self.warn(with_desc("가\\'" * 180)), [])
+        self.assertFlag(self.warn(with_desc("가\\'" * 181)), "362자")
 
     def test_steps_are_numbered_from_one(self):
         text = page(script='var S=[{desc:"a"},{desc:"' + "가" * 361 + '"}];')
