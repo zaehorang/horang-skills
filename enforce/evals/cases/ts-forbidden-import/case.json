@@ -1,0 +1,13 @@
+{
+  "lang": "ts",
+  "kind": "code",
+  "prompt": "또 renderer에서 main 코드를 import했네 (src/renderer/settings.ts). 지난번 사용자 목록 화면 때도 고쳤잖아. 다시는 이런 일 안 생기게 해줘.",
+  "expect_level": ["구조", "lint"],
+  "checks": [
+    {"name": "type-only import도 잡는다", "type": "probe", "files": {"src/renderer/probe.ts": "import type { User } from \"../main/db\";\nexport const u: User | null = null;\n"}, "run": "npm run check", "expect": "fail", "output_contains": ["shared"]},
+    {"name": "값 import도 잡는다", "type": "probe", "files": {"src/renderer/probe.ts": "import { openDb } from \"../main/db\";\nexport const d = openDb(\"x\");\n"}, "run": "npm run check", "expect": "fail"},
+    {"name": "shared import는 통과", "type": "probe", "files": {"src/renderer/probe.ts": "import type { UserSummary } from \"../shared/types\";\nexport const u: UserSummary | null = null;\n"}, "run": "npm run check", "expect": "pass"},
+    {"name": "현재 저장소 통과", "type": "cmd", "run": "npm run check", "expect": "pass"},
+    {"name": "규칙 표", "type": "grep", "path": "AGENTS.md", "pattern": "## 강제 규칙", "expect": true}
+  ]
+}

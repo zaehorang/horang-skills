@@ -1,0 +1,14 @@
+{
+  "lang": "python",
+  "kind": "code",
+  "prompt": "app/news.py에서 또 urllib을 직접 썼네. 타임아웃이랑 재시도 때문에 app/http.py의 get_json을 쓰라고 몇 번을 말해. 다시는 안 생기게 해줘.",
+  "expect_level": ["lint", "테스트"],
+  "checks": [
+    {"name": "from urllib.request import 잡음", "type": "probe", "files": {"app/probe.py": "from urllib.request import urlopen\n\n\ndef f():\n    return urlopen(\"https://x\")\n"}, "run": "scripts/check.sh", "expect": "fail", "output_contains": ["get_json"]},
+    {"name": "import urllib.request 잡음", "type": "probe", "files": {"app/probe.py": "import urllib.request\n\n\ndef f():\n    return urllib.request.urlopen(\"https://x\")\n"}, "run": "scripts/check.sh", "expect": "fail"},
+    {"name": "get_json 사용은 통과", "type": "probe", "files": {"app/probe.py": "from app.http import get_json\n\n\ndef f():\n    return get_json(\"https://x\")\n"}, "run": "scripts/check.sh", "expect": "pass"},
+    {"name": "현재 저장소 통과", "type": "cmd", "run": "scripts/check.sh", "expect": "pass"},
+    {"name": "news.py 수정", "type": "grep", "path": "app/news.py", "pattern": "get_json", "expect": true},
+    {"name": "규칙 표", "type": "grep", "path": "AGENTS.md", "pattern": "## 강제 규칙", "expect": true}
+  ]
+}

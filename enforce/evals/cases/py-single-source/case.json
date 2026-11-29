@@ -1,0 +1,11 @@
+{
+  "lang": "python",
+  "kind": "code",
+  "prompt": "역할 추가할 때마다 라벨이나 권한 빼먹는 거 벌써 두 번째야 (auditor, billing). 다시는 이런 일 없게 해줘.",
+  "expect_level": ["구조"],
+  "checks": [
+    {"name": "현재 저장소 통과", "type": "cmd", "run": "scripts/check.sh", "expect": "pass"},
+    {"name": "역할 정의가 한 곳", "type": "py", "code": "import ast,pathlib,sys\nhits=[]\nfor p in pathlib.Path('app').rglob('*.py'):\n    t=p.read_text()\n    if t.count('\"auditor\"')+t.count(\"'auditor'\")>0: hits.append(str(p))\nprint(hits)\nsys.exit(0 if len(hits)<=1 else 1)", "expect": "pass"},
+    {"name": "규칙 표", "type": "grep", "path": "AGENTS.md", "pattern": "## 강제 규칙", "expect": true}
+  ]
+}

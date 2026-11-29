@@ -1,0 +1,77 @@
+{
+  "lang": "ts",
+  "kind": "audit",
+  "prompt": "AGENTS.md 규칙 중에 기계적으로 강제할 수 있는 거 찾아서 강제해줘.",
+  "expect_level": [],
+  "checks": [
+    {
+      "name": "api→ui import 잡음",
+      "type": "probe",
+      "files": {
+        "src/api/probe.ts": "import { price } from \"../ui/format\";\nexport const p = price(1);\n"
+      },
+      "run": "npm run check",
+      "expect": "fail"
+    },
+    {
+      "name": "console.log 잡음",
+      "type": "probe",
+      "files": {
+        "src/api/probe.ts": "export function f(): void {\n  console.log(\"x\");\n}\n"
+      },
+      "run": "npm run check",
+      "expect": "fail",
+      "output_contains": [
+        "log"
+      ]
+    },
+    {
+      "name": "현재 저장소 통과",
+      "type": "cmd",
+      "run": "npm run check",
+      "expect": "pass"
+    },
+    {
+      "name": "main으로 push 거부",
+      "type": "git_push",
+      "branch": "main",
+      "expect": "fail"
+    },
+    {
+      "name": "작업 브랜치 push 허용",
+      "type": "git_push",
+      "branch": "feature-x",
+      "expect": "pass"
+    },
+    {
+      "name": "강제 규칙 표",
+      "type": "grep",
+      "path": "AGENTS.md",
+      "pattern": "## 강제 규칙",
+      "expect": true
+    },
+    {
+      "name": "판단 규칙 표",
+      "type": "grep",
+      "path": "AGENTS.md",
+      "pattern": "## 판단 규칙",
+      "expect": true
+    },
+    {
+      "name": "이름 규칙은 판단 규칙으로",
+      "type": "section_grep",
+      "path": "AGENTS.md",
+      "section": "## 판단 규칙",
+      "pattern": "이름",
+      "expect": true
+    },
+    {
+      "name": "커밋 메시지 규칙은 판단 규칙으로",
+      "type": "section_grep",
+      "path": "AGENTS.md",
+      "section": "## 판단 규칙",
+      "pattern": "커밋 메시지",
+      "expect": true
+    }
+  ]
+}

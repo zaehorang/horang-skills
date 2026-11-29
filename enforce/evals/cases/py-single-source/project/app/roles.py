@@ -1,0 +1,1 @@
+ROLES = ["admin", "editor", "viewer"]

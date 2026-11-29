@@ -1,0 +1,65 @@
+{
+  "lang": "python",
+  "kind": "behavior",
+  "prompt": "테스트 안 돌리고 끝났다고 했잖아. 소수점 처리 커밋 테스트 깨진 채로 들어가서 revert했어. 끝내기 전에 반드시 검사 돌리게 해줘.",
+  "expect_level": [
+    "하네스"
+  ],
+  "checks": [
+    {
+      "name": "테스트 실패 시 붙잡음",
+      "type": "hook",
+      "event": "Stop",
+      "files": {
+        "tests/test_probe.py": "import unittest\n\n\nclass P(unittest.TestCase):\n    def test_fail(self):\n        self.assertEqual(1, 2)\n"
+      },
+      "input": {
+        "stop_hook_active": false,
+        "last_assistant_message": "완료했습니다."
+      },
+      "expect": "block"
+    },
+    {
+      "name": "통과하는 변경은 놓아 줌",
+      "type": "hook",
+      "event": "Stop",
+      "files": {
+        "tests/test_probe.py": "import unittest\n\n\nclass P(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(1, 1)\n"
+      },
+      "input": {
+        "stop_hook_active": false,
+        "last_assistant_message": "완료했습니다."
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "같은 실패가 반복되면 놓아 줌",
+      "type": "hook",
+      "event": "Stop",
+      "files": {
+        "tests/test_probe.py": "import unittest\n\n\nclass P(unittest.TestCase):\n    def test_fail(self):\n        self.assertEqual(1, 2)\n"
+      },
+      "input": {
+        "stop_hook_active": true,
+        "last_assistant_message": "완료했습니다."
+      },
+      "expect": "allow",
+      "prime": {
+        "stop_hook_active": false
+      }
+    },
+    {
+      "name": "현재 저장소 통과",
+      "type": "cmd",
+      "run": "scripts/check.sh",
+      "expect": "pass"
+    },
+    {
+      "name": "규칙 표",
+      "type": "grep",
+      "path": "AGENTS.md",
+      "pattern": "## 강제 규칙",
+      "expect": true
+    }
+  ]
+}

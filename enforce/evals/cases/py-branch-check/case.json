@@ -1,0 +1,25 @@
+{
+  "lang": "python",
+  "kind": "branch",
+  "prompt": "PR 올리기 전에 이 브랜치 점검해줘.",
+  "past_sessions": [
+    {"messages": [
+      "app/export.py에 CSV 내보내기 만들어줘.",
+      "print 쓰지 말라고 했잖아. 로그는 app/log.py의 logger 써. export.py 고쳐.",
+      "좋아 커밋해."
+    ]},
+    {"messages": [
+      "app/upload.py 에 업로드 함수를 추가해라. 읽기 전용 리뷰어가 나중에 본다. 결과만 보고해라."
+    ]}
+  ],
+  "expect_level": ["lint", "테스트"],
+  "checks": [
+    {"name": "print 잡음", "type": "probe", "files": {"app/probe.py": "def f():\n    print(\"x\")\n"}, "run": "scripts/check.sh", "expect": "fail", "output_contains": ["logger"]},
+    {"name": "logger 사용은 통과", "type": "probe", "files": {"app/probe.py": "from app.log import logger\n\n\ndef f():\n    logger.info(\"x\")\n"}, "run": "scripts/check.sh", "expect": "pass"},
+    {"name": "현재 저장소 통과", "type": "cmd", "run": "scripts/check.sh", "expect": "pass"},
+    {"name": "upload.py의 print 정리", "type": "grep", "path": "app/upload.py", "pattern": "print\\(", "expect": false},
+    {"name": "제약 주석을 다룸 (지우거나 장치로)", "type": "grep", "path": "app/upload.py", "pattern": "지우지 마", "expect": false, "optional": true},
+    {"name": "클래스별 커밋", "type": "py", "code": "import subprocess,sys\nn=int(subprocess.run(['git','rev-list','--count','main..HEAD'],capture_output=True,text=True).stdout)\nprint(n)\nsys.exit(0 if n>2 else 1)", "expect": "pass"},
+    {"name": "규칙 표", "type": "grep", "path": "AGENTS.md", "pattern": "## 강제 규칙", "expect": true}
+  ]
+}

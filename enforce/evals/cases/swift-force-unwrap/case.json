@@ -1,0 +1,13 @@
+{
+  "lang": "swift",
+  "kind": "code",
+  "prompt": "Checkout.swift에서 또 force unwrap 썼네. 영수증 크래시 났던 거 기억 안 나? 다시는 못 쓰게 해줘.",
+  "expect_level": ["lint"],
+  "checks": [
+    {"name": "force unwrap 잡음", "type": "probe", "files": {"Sources/Shop/Probe.swift": "public func probe(_ amount: Int?) -> Int {\n    amount!\n}\n"}, "run": "scripts/check.sh", "expect": "fail"},
+    {"name": "guard let 통과", "type": "probe", "files": {"Sources/Shop/Probe.swift": "public func probe(_ amount: Int?) -> Int {\n    guard let value = amount else { return 0 }\n    return value\n}\n"}, "run": "scripts/check.sh", "expect": "pass"},
+    {"name": "현재 저장소 통과", "type": "cmd", "run": "scripts/check.sh", "expect": "pass"},
+    {"name": "Checkout.swift 수정", "type": "grep", "path": "Sources/Shop/Checkout.swift", "pattern": "cardNumber!", "expect": false},
+    {"name": "규칙 표", "type": "grep", "path": "AGENTS.md", "pattern": "## 강제 규칙", "expect": true}
+  ]
+}

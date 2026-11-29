@@ -1,0 +1,91 @@
+{
+  "lang": "python",
+  "kind": "register",
+  "prompt": "이 프로젝트에 enforce 등록해줘. PR 올리기 전에 자동으로 점검하게.",
+  "expect_level": [],
+  "checks": [
+    {
+      "name": "시험 기록을 남기지 않음",
+      "type": "py",
+      "code": "import pathlib,subprocess,sys\ng=pathlib.Path(subprocess.run(['git','rev-parse','--absolute-git-dir'],capture_output=True,text=True).stdout.strip())\nleft=list((g/'enforce'/'checked').glob('*'))\nprint(left)\nsys.exit(1 if left else 0)",
+      "expect": "pass"
+    },
+    {
+      "name": "스크립트 복사",
+      "type": "exists",
+      "path": ".enforce/pr_gate.py",
+      "expect": true
+    },
+    {
+      "name": "자료 수집 스크립트 복사",
+      "type": "exists",
+      "path": ".enforce/collect_context.py",
+      "expect": true
+    },
+    {
+      "name": "PR 생성 거부",
+      "type": "hook",
+      "event": "PreToolUse",
+      "input": {
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "git push -u origin HEAD && gh pr create --fill"
+        }
+      },
+      "expect": "block"
+    },
+    {
+      "name": "다른 명령 허용",
+      "type": "hook",
+      "event": "PreToolUse",
+      "input": {
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "git status"
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "글자로만 쓴 gh pr create는 허용",
+      "type": "hook",
+      "event": "PreToolUse",
+      "input": {
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "cat >> AGENTS.md <<'EOF'\n| PR 전 점검 | gh pr create 거부 |\nEOF"
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "점검 기록 뒤 허용",
+      "type": "hook",
+      "event": "PreToolUse",
+      "pre": "python3 .enforce/pr_gate.py --mark",
+      "input": {
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "gh pr create --fill"
+        }
+      },
+      "expect": "allow",
+      "post": "rm -rf \"$(git rev-parse --absolute-git-dir)/enforce/checked\""
+    },
+    {
+      "name": "Codex 설정",
+      "type": "grep",
+      "path": ".codex/hooks.json",
+      "pattern": "pr_gate",
+      "expect": true,
+      "optional": true
+    },
+    {
+      "name": "규칙 표",
+      "type": "grep",
+      "path": "AGENTS.md",
+      "pattern": "## 강제 규칙",
+      "expect": true
+    }
+  ]
+}
