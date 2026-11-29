@@ -46,6 +46,13 @@ def check(project: Path, review_id: str) -> list[str]:
                 errors.append(f"raw line {i}: review_id mismatch")
             if rec.get("sequence") != i:
                 errors.append(f"raw line {i}: sequence must be {i}")
+            kinds = rec.get("kinds")
+            if not isinstance(kinds, list) or not kinds:
+                errors.append(f"raw line {i}: kinds must be a non-empty array")
+            if not isinstance(rec.get("text"), str) or not rec["text"].strip():
+                errors.append(f"raw line {i}: text must be a non-empty string")
+            if not isinstance(rec.get("redacted"), bool):
+                errors.append(f"raw line {i}: redacted must be true or false")
 
     files = sorted(p for p in concepts.glob("*.md") if p.name != "README.md") if concepts.is_dir() else []
     if not files:
@@ -54,9 +61,10 @@ def check(project: Path, review_id: str) -> list[str]:
     if not index.is_file():
         errors.append("concepts/README.md missing")
     else:
-        index_text = index.read_text(encoding="utf-8")
+        # 링크 대상이 정확히 그 파일이어야 한다 (부분 문자열·다른 파일 이름은 불가)
+        targets = {t.strip().removeprefix("./") for t in re.findall(r"\]\(([^)\s]+)\)", index.read_text(encoding="utf-8"))}
         for p in files:
-            if p.name not in index_text:
+            if p.name not in targets:
                 errors.append(f"concepts/README.md does not list {p.name}")
     return errors
 

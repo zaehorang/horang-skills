@@ -103,7 +103,7 @@ class TestWriteRawContent(Base):
         self.assertEqual(recs[0]["review_id"], RID)
         self.assertEqual(recs[0]["redacted"], False)
         self.assertEqual(set(recs[0]), {"schema_version", "review_id", "sequence", "kinds", "text", "redacted"})
-        self.assertIn("3", r.stdout)
+        self.assertRegex(r.stdout, r"^wrote 3 raw entries to ")
 
     def test_redacted_entry_keeps_types(self):
         e = entry("토큰은 [REDACTED: credential] 입니다", redacted=True, redaction_types=["credential"])
@@ -361,6 +361,28 @@ class TestCheckOutputs(unittest.TestCase):
             with self.subTest(patch=patch):
                 p.write_text(json.dumps({**good, **patch}) + "\n", encoding="utf-8")
                 self.assertTrue(self.errors())
+
+    def test_raw_missing_required_fields(self):
+        p = self.d / "raw" / f"{RID}.jsonl"
+        good = json.loads(p.read_text(encoding="utf-8"))
+        for drop in ("kinds", "text", "redacted"):
+            with self.subTest(drop=drop):
+                rec = {k: v for k, v in good.items() if k != drop}
+                p.write_text(json.dumps(rec) + "\n", encoding="utf-8")
+                self.assertTrue(self.errors())
+        for patch in ({"kinds": []}, {"text": "  "}, {"redacted": "no"}):
+            with self.subTest(patch=patch):
+                p.write_text(json.dumps({**good, **patch}) + "\n", encoding="utf-8")
+                self.assertTrue(self.errors())
+
+    def test_index_must_link_exact_file(self):
+        idx = self.d / "concepts" / "README.md"
+        idx.write_text("- [WebSocket](old-websocket.md)\n", encoding="utf-8")
+        self.assertTrue(self.errors())
+        idx.write_text("- [WebSocket](websocket.md.bak)\n- websocket.md 라고만 적음\n", encoding="utf-8")
+        self.assertTrue(self.errors())
+        idx.write_text("- [WebSocket](./websocket.md)\n", encoding="utf-8")
+        self.assertEqual(self.errors(), [])
 
     def test_frontmatter_raw_mismatch(self):
         (self.d / "reviews" / f"{RID}.md").write_text(
