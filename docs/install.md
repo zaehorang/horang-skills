@@ -15,7 +15,7 @@ marketplace를 한 번 등록하면 bundle 단위로 설치한다.
 
 | bundle | 스킬 |
 |---|---|
-| `study` | `mechanism-explainer` · `explorable-world` |
+| `study` | `into` · `mechanism-explainer` · `explorable-world` |
 | `dev` | `ai-readiness-cartography` · `herdr-dispatch` |
 | `deliver` | `report` · `presentation` |
 
