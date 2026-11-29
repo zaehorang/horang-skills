@@ -5,12 +5,13 @@
 
 1. 구현 용어: lint_spec 에러가 0이고, 픽스처 코드의 식별자가 명세에 한 글자도 없다
 2. 관측 가능한 동작만: rubric의 must_not_include 용어가 없다
-3. 빠진 동작 없음: rubric의 must_cover 항목마다 키워드 묶음이 모두 하나 이상 명세에 있다
+3. 빠진 동작 없음: rubric의 must_cover 항목마다 "한 줄 안에서" 키워드 묶음이 모두 맞는다 ("re:" 접두사는 정규식)
 키워드 채점은 거친 근사다. 통과해도 의미가 맞다는 보장은 없어서 결과 기록에 사람이 읽은 판정을 따로 적는다.
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import json
 import re
@@ -30,13 +31,44 @@ def _load_lint():
 
 
 def fixture_identifiers(fixture: Path) -> set[str]:
-    """픽스처 .py에서 def/class 이름과 모듈 수준 이름, 문자열 키를 뽑는다."""
+    """픽스처 .py의 이름을 모두 모은다: 함수·클래스·매개변수·대입 대상 이름과,
+    소문자 식별자 꼴의 문자열 키(사전 키). 대문자 문자열(쿠폰 코드처럼 사용자가 치는 값)은 뺀다."""
     ids: set[str] = set()
     for py in fixture.rglob("*.py"):
-        src = py.read_text(encoding="utf-8")
-        ids.update(re.findall(r"^\s*(?:def|class)\s+([A-Za-z_]\w*)", src, re.M))
-        ids.update(re.findall(r"^([A-Za-z_]\w*)\s*=", src, re.M))
-    return {i.lstrip("_") for i in ids if len(i.lstrip("_")) >= 4}
+        for node in ast.walk(ast.parse(py.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                ids.add(node.name)
+            elif isinstance(node, ast.arg):
+                ids.add(node.arg)
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                ids.add(node.id)
+            elif isinstance(node, ast.Dict):
+                ids.update(
+                    k.value for k in node.keys
+                    if isinstance(k, ast.Constant) and isinstance(k.value, str)
+                    and re.fullmatch(r"[a-z_][a-z0-9_]*", k.value)
+                )
+    ids = {i.lstrip("_") for i in ids}
+    return {i for i in ids if len(i) >= 4}  # 3자 이하("key" 등)는 일반 영어와 겹쳐 뺀다
+
+
+def _mentions(text: str, ident: str) -> bool:
+    return re.search(r"(?<![A-Za-z0-9_])" + re.escape(ident) + r"(?![A-Za-z0-9_])", text, re.I) is not None
+
+
+def _kw_hit(line: str, kw: str) -> bool:
+    if kw.startswith("re:"):
+        return re.search(kw[3:], line) is not None
+    return kw in line
+
+
+def covers(text: str, all_of: list[list[str]]) -> bool:
+    """한 줄 안에서 모든 묶음이 하나 이상 맞아야 그 동작을 적은 것으로 본다.
+    줄 단위로 보는 이유: 다른 동작을 적은 문장의 단어에 우연히 맞아 통과하는 것을 막는다."""
+    return any(
+        all(any(_kw_hit(line, kw) for kw in group) for group in all_of)
+        for line in text.splitlines()
+    )
 
 
 def grade(spec_path: Path, rubric_path: Path) -> dict:
@@ -46,14 +78,14 @@ def grade(spec_path: Path, rubric_path: Path) -> dict:
     fixture = (rubric_path.parent / rubric["fixture"]).resolve()
 
     lint_errors = [f for f in lint.lint_file(spec_path) if f.level == "ERROR"]
-    leaked = sorted(i for i in fixture_identifiers(fixture) if i.lower() in text.lower())
+    leaked = sorted(i for i in fixture_identifiers(fixture) if _mentions(text, i))
     forbidden = [
         r["name"] for r in rubric["must_not_include"]
         if any(w.lower() in text.lower() for w in r["any_of"])
     ]
     missing = [
         r["name"] for r in rubric["must_cover"]
-        if not all(any(w in text for w in group) for group in r["all_of"])
+        if not covers(text, r["all_of"])
     ]
     return {
         "lint_errors": [f"L{f.line} {f.message}" for f in lint_errors],

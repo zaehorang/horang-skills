@@ -221,10 +221,11 @@ def check_terms(text: str, line_no: int) -> list[Finding]:
     lowered = cleaned.lower()
 
     def has(term: str) -> bool:
-        # 영어 용어는 단어 앞 경계를 요구한다 ("amount" 안의 "mount"는 구현 용어가 아니다)
+        # 영어 용어는 앞이 영문자·숫자·_가 아니어야 한다 ("amount" 안의 "mount"는 제외).
+        # \b는 한글도 단어 문자로 보므로 쓰지 않는다 ("외부API", "화면을render"는 잡아야 한다)
         needle = term.lower()
         if needle.isascii():
-            return re.search(r"\b" + re.escape(needle), lowered) is not None
+            return re.search(r"(?<![A-Za-z0-9_])" + re.escape(needle), lowered) is not None
         return needle in lowered
 
     for term, advice in TECH_ERROR.items():
