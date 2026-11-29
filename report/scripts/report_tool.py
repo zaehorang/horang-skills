@@ -160,17 +160,23 @@ def cmd_check(a) -> int:
 def cmd_render(a) -> int:
     report = os.path.abspath(a.report)
     pdf = os.path.abspath(a.pdf or os.path.splitext(report)[0] + ".pdf")
-    # 이전 PDF가 있어도 이번 렌더가 실패하면 실패로 보고하도록, 임시 이름으로 만든 뒤 성공했을 때만 바꿔 넣는다
-    tmp = os.path.join(os.path.dirname(pdf), ".report_render_" + os.path.basename(pdf))
-    if os.path.exists(tmp):
-        os.remove(tmp)
-    subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={tmp}", "file://" + report],
-                   capture_output=True, timeout=180)
-    if not os.path.exists(tmp):
-        print("PDF 생성 실패", file=sys.stderr)
-        return 2
-    os.replace(tmp, pdf)
+    # 이전 PDF가 있어도 이번 렌더가 실패하면 실패로 보고하도록, 실행마다 고유한 임시 파일(같은 폴더)로 만든 뒤
+    # 종료 코드 0이고 내용이 %PDF로 시작할 때만 바꿔 넣는다. 정리는 자기 임시 파일만 한다.
+    fd, tmp = tempfile.mkstemp(prefix=".report_render_", suffix=".pdf", dir=os.path.dirname(pdf))
+    os.close(fd)
+    try:
+        run = subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                              f"--print-to-pdf={tmp}", "file://" + report],
+                             capture_output=True, timeout=180)
+        with open(tmp, "rb") as f:
+            head = f.read(4)
+        if run.returncode != 0 or head != b"%PDF":
+            print("PDF 생성 실패", file=sys.stderr)
+            return 2
+        os.replace(tmp, pdf)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     info = subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout if shutil.which("pdfinfo") else ""
     pages = re.search(r"Pages:\s+(\d+)", info)
     print(f"PDF: {pdf}" + (f"  ({pages.group(1)}쪽)" if pages else ""))

@@ -50,13 +50,19 @@ url = [a for a in args if a.startswith("file://")]
 if url:
     rec["page"] = open(url[0][7:], encoding="utf-8").read()
 open(log, "w").write(json.dumps(rec))
+import time
 for a in args:
-    if a.startswith("--print-to-pdf=") and os.environ.get("FAKE_PDF") == "1":
-        open(a.split("=", 1)[1], "wb").write(b"%PDF-1.4 fake")
+    if a.startswith("--print-to-pdf="):
+        if os.environ.get("FAKE_PDF") == "1":
+            open(a.split("=", 1)[1], "wb").write(b"%PDF-1.4 fake " + os.environ.get("FAKE_TAG", "").encode())
+        elif os.environ.get("FAKE_PARTIAL"):
+            open(a.split("=", 1)[1], "wb").write(os.environ["FAKE_PARTIAL"].encode())
+time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
 dom = os.environ.get("FAKE_DOM")
 if dom:
     import html
     print('<html><body data-report-probe="' + html.escape(dom, quote=True) + '"></body></html>')
+sys.exit(int(os.environ.get("FAKE_RC", "0")))
 """
 
 
@@ -228,6 +234,9 @@ class CliWithFakeBrowser(TmpCase):
         self.assertTrue((self.dir / "r.pdf").exists())
         self.assertIn("PDF:", r.stdout)
         self.assertIn("--no-pdf-header-footer", self.record()["args"])
+        tmp = [x for x in self.record()["args"] if x.startswith("--print-to-pdf=")][0].split("=", 1)[1]
+        self.assertEqual(os.path.realpath(os.path.dirname(tmp)), os.path.realpath(self.dir))   # 같은 폴더라야 교체가 원자적이다
+        self.assertNotEqual(os.path.realpath(tmp), os.path.realpath(self.dir / "r.pdf"))     # 최종 이름에 직접 쓰지 않는다
 
     def test_render_pdf_option(self):
         rep = self.write("r.html", GOOD_REPORT)
@@ -246,18 +255,57 @@ class CliWithFakeBrowser(TmpCase):
         self.assertEqual(stale.read_bytes(), b"%PDF-old")   # 이전 파일은 그대로 남는다
         self.assertEqual(sorted(p.name for p in self.dir.iterdir() if p.name.startswith(".report_render_")), [])
 
-    def test_render_ignores_leftover_temp_from_crashed_run(self):
+    def leftovers(self):
+        return sorted(p.name for p in self.dir.iterdir() if p.name.startswith(".report_render_"))
+
+    def test_render_partial_file_with_nonzero_exit_keeps_old_pdf(self):
+        rep = self.write("r.html", GOOD_REPORT)
+        (self.dir / "r.pdf").write_bytes(b"%PDF-old")
+        r = run_tool("render", str(rep), env=self.env(FAKE_PARTIAL="%PDF-1.4 half", FAKE_RC="1"))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("PDF 생성 실패", r.stderr)
+        self.assertEqual((self.dir / "r.pdf").read_bytes(), b"%PDF-old")
+        self.assertEqual(self.leftovers(), [])
+
+    def test_render_exit_zero_but_not_pdf_is_failure(self):
+        rep = self.write("r.html", GOOD_REPORT)
+        (self.dir / "r.pdf").write_bytes(b"%PDF-old")
+        for partial in ["", "<html>error page</html>"]:   # 빈 파일 / PDF가 아닌 파일
+            with self.subTest(partial=partial):
+                r = run_tool("render", str(rep), env=self.env(FAKE_PARTIAL=partial))
+                self.assertEqual(r.returncode, 2)
+                self.assertEqual((self.dir / "r.pdf").read_bytes(), b"%PDF-old")
+                self.assertEqual(self.leftovers(), [])
+
+    def test_render_leftover_temp_with_old_name_is_not_trusted(self):
         (self.dir / ".report_render_r.pdf").write_bytes(b"%PDF-crashed")
         r = run_tool("render", str(self.write("r.html", GOOD_REPORT)), env=self.env())
         self.assertEqual(r.returncode, 2)
         self.assertFalse((self.dir / "r.pdf").exists())
+        self.assertEqual((self.dir / ".report_render_r.pdf").read_bytes(), b"%PDF-crashed")   # 남의 파일은 안 지운다
+
+    def test_concurrent_renders_of_same_pdf_both_succeed(self):
+        rep = self.write("r.html", GOOD_REPORT)
+        procs = []
+        for tag in ("A", "B"):
+            e = {k: v for k, v in os.environ.items() if k != "REPORT_BROWSER"}
+            e.update(self.env(FAKE_PDF="1", FAKE_TAG=tag, FAKE_SLEEP="1.5"))
+            procs.append(subprocess.Popen([sys.executable, "-I", str(TOOL), "render", str(rep)], env=e,
+                                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+            import time; time.sleep(0.5)   # B가 A의 작업 중간에 시작한다
+        outs = [p.communicate(timeout=60) for p in procs]
+        for p, (o, err) in zip(procs, outs):
+            self.assertEqual(p.returncode, 0, err)
+            self.assertNotIn("Traceback", err)
+        self.assertIn((self.dir / "r.pdf").read_bytes(), (b"%PDF-1.4 fake A", b"%PDF-1.4 fake B"))
+        self.assertEqual(self.leftovers(), [])
 
     def test_render_success_replaces_stale_pdf_without_leftovers(self):
         rep = self.write("r.html", GOOD_REPORT)
         (self.dir / "r.pdf").write_bytes(b"%PDF-old")
         r = run_tool("render", str(rep), env=self.env(FAKE_PDF="1"))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual((self.dir / "r.pdf").read_bytes(), b"%PDF-1.4 fake")
+        self.assertEqual((self.dir / "r.pdf").read_bytes(), b"%PDF-1.4 fake ")
         self.assertEqual(sorted(p.name for p in self.dir.iterdir() if p.name.startswith(".report_render_")), [])
 
     def test_render_failure_exits_two(self):
