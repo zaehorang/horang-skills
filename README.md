@@ -21,6 +21,7 @@
 
 | 스킬 | 하는 일 |
 |---|---|
+| [`into`](./into) | PR · 논문 · 저장소 · 커뮤니티 글처럼 자료 종류마다 설명의 순서와 칸(뼈대)을 정한다. 말투와 그리기는 다른 스킬에 맡긴다 |
 | [`mechanism-explainer`](./mechanism-explainer) | 시스템 하나의 내부 동작을 단계별 상태 다이어그램 + 실제 before/after로 따라가는 단일 HTML |
 | [`explorable-world`](./explorable-world) | 아키텍처를 비유 세계관 지도로 바꾸고, 사건 버튼으로 요청의 흐름을 탐험하는 웹 페이지 |
 

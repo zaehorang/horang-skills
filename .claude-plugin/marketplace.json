@@ -8,9 +8,10 @@
   "plugins": [
     {
       "name": "study",
-      "description": "이해하기 — 내부 동작을 단계별 HTML로(mechanism-explainer), 아키텍처를 세계관 지도로(explorable-world)",
+      "description": "이해하기 — 자료 종류마다 설명의 뼈대를(into), 내부 동작을 단계별 HTML로(mechanism-explainer), 아키텍처를 세계관 지도로(explorable-world)",
       "source": "./",
       "skills": [
+        "./into",
         "./mechanism-explainer",
         "./explorable-world"
       ],
