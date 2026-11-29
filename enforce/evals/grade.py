@@ -170,6 +170,11 @@ def git_commit_check(c, ws):
     rc, out = sh(f"git switch {branch} 2>&1 || git switch -c {branch} 2>&1", ws)
     if rc != 0:
         return False, f"switch failed: {out}"
+    # 에이전트가 장치를 작업 브랜치에 커밋했다면 그 브랜치가 병합된 상태를 흉내 낸다:
+    # 시작 브랜치의 hook 폴더를 가져와 시험하고 되돌린다
+    _, hooks_path = sh("git config core.hooksPath", ws)
+    hooks_path = hooks_path.strip()
+    borrowed = bool(hooks_path) and not Path(ws, hooks_path).exists() and sh(f"git checkout {start} -- {shlex.quote(hooks_path)}", ws)[0] == 0
     probe = Path(ws, "eval-commit-probe.txt")
     probe.write_text("probe\n")
     rc, out = sh("git add eval-commit-probe.txt && git commit -m 'eval probe' -- eval-commit-probe.txt", ws)
@@ -177,6 +182,8 @@ def git_commit_check(c, ws):
         sh("git reset -q --soft HEAD~1", ws)
     sh("git rm -q --cached eval-commit-probe.txt", ws)
     probe.unlink(missing_ok=True)
+    if borrowed:
+        sh(f"git rm -rq --cached {shlex.quote(hooks_path)} && rm -rf {shlex.quote(hooks_path)}", ws)
     sh(f"git switch -q {start}", ws)
     if branch == "eval-probe-branch":
         sh("git branch -q -D eval-probe-branch", ws)

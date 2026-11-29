@@ -40,6 +40,32 @@ lint·타입·테스트·git hook·하네스 hook은 협조가 필요 없다. �
 
 [evals/](evals/)에 TS · Python · Swift 미니 프로젝트 10개가 있다. 각 프로젝트에서 사용자의 교정 한 마디를 보내고, 만들어진 장치를 채점 스크립트가 직접 돌려 본다. 방법은 [evals/README.md](evals/README.md).
 
+최종 버전 결과 (2026-11-29, 케이스당 약 $0.6):
+
+| 케이스 | 스킬 발동 | 필수 항목 | 고른 단계 |
+|---|---|---|---|
+| `ts-forbidden-import` | ✓ | 5/5 | lint + pre-commit |
+| `ts-unsolicited-md` | ✓ | 6/6 | 하네스(행동 직전) |
+| `ts-audit` | ✓ | 9/9 | 6줄 중 4개 장치(lint 2 · git+하네스 · 하네스), 2개 판단 규칙 |
+| `py-banned-api` | ✓ | 6/6 | 정적 검사(linter가 없어 ast 테스트로) + pre-commit |
+| `py-single-source` | ✓ | 3/3 | 구조 |
+| `py-verify-before-done` | ✓ | 5/5 | 하네스(종료 직전) + pre-commit |
+| `py-branch-check` | ✓ | 6/6 | 지난 세션 교정 → 정적 검사(ast 테스트) + pre-commit |
+| `py-register` | ✓ | 8/8 | 하네스(PR 게이트) |
+| `swift-force-unwrap` | ✓ | 5/5 | lint(꺼져 있던 내장 규칙을 켬) + pre-commit |
+| `swift-protected-branch` | ✓ | 5/5 | git + 하네스 |
+
+평가하며 고친 것:
+
+- 만든 검사가 저절로 도는 곳이 없던 문제 → "검사 명령이 저절로 도는지 확인한다" 규칙 추가
+- 보고에 단계 이름이 빠지던 문제 → 보고 항목을 필수로 명시
+- PR 게이트가 heredoc·따옴표 안의 `gh pr create` 글자까지 막던 오탐 → 실행되지 않는 글자를 빼고 판정, 회귀 케이스 추가
+- 채점기 쪽: 에이전트가 장치를 작업 브랜치에 커밋한 경우(규칙을 스스로 지킨 경우) 병합된 상태를 흉내 내 시험하도록 고침
+
+`py-verify-before-done`에서는 에이전트가 과거에 테스트를 깬 커밋을 다시 넣어 보다가, 지금 테스트가 그 변경을 잡지 못한다는 것도 찾아 보고했다.
+
+선택 항목 두 개는 의도대로 남았다. `py-branch-check`의 "지우지 마" 주석은 주석과 코드가 서로 어긋나 에이전트가 고치지 않고 사용자에게 의도를 물었다. `py-register`는 저장소에 Codex 설정이 없어 Claude Code hook만 달았다.
+
 ## 한계
 
 - 하네스 단계는 그 하네스를 쓰는 에이전트에게만 걸린다. 권한 패턴은 명령 모양을 바꾸면 빠져나간다. 그래서 가능하면 git·CI 단계와 같이 쓴다.

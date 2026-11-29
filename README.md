@@ -48,6 +48,11 @@ npx skills add zaehorang/horang-skills --skill report --skill presentation # 여
   - `into`는 글뿐이라 필요한 것이 없다
 - 갱신 `npx skills update` · 지우기 `npx skills remove <이름>`
 
+## 검증
+
+- **repo 전체** — `python3 scripts/check_skills.py`가 frontmatter `name`·`description`, 이 표의 스킬 목록, 상대 링크와 SKILL.md가 가리키는 경로, SKILL.md 본문의 도구 이름 규칙을 검사한다. CI가 push와 PR마다 돌린다. 각 규칙과 그 증명(실제 과거 커밋 `bf099fa` · `2036f67`에서 실패)은 [AGENTS.md](AGENTS.md).
+- **`enforce`** — TS · Python · Swift 미니 프로젝트 10개에서 사용자의 교정 한 마디만 보내고(스킬 이름 없이), 에이전트가 만든 장치를 채점 스크립트가 하네스 없이 직접 돌렸다. 실수를 담은 파일이 검사에서 실패하는지, 대안과 현재 저장소는 통과하는지, hook이 거부·허용을 맞게 하는지, 과거 세션에만 남은 교정을 찾는지 본다. 최종 버전에서 10개 모두 description만으로 스킬이 켜졌고 필수 항목 58개를 통과했다. 케이스와 결과 → [enforce/evals](enforce/evals/README.md)
+
 ## 더 읽기
 
 - [docs/install.md](docs/install.md) — npx 옵션 · 갱신 · 폴더 복사
