@@ -27,12 +27,16 @@
 
 ## 돌리기
 
+저장소 루트에서 실행한다.
+
 ```bash
-python3 run.py <out_dir> --baseline        # 에이전트 없이 — 모든 "잡는다" 항목이 실패해야 케이스가 유효하다
-python3 run.py <out_dir> [케이스 ...] --jobs 4 [--model opus]
+python3 enforce/evals/run.py <out_dir> --baseline        # 에이전트 없이 — 모든 "잡는다" 항목이 실패해야 케이스가 유효하다
+python3 enforce/evals/run.py <out_dir> [케이스 ...] --jobs 4 [--model opus]
 ```
 
-`run.py`는 케이스마다 새 작업 공간을 만들고, 스킬을 `.claude/skills/enforce`에 넣고, `claude -p`로 교정을 보낸 뒤 `grade.py`로 채점한다. 에이전트는 작업 공간 안에서 승인 없이 파일을 고치고 명령을 실행한다(`--permission-mode bypassPermissions`). 그래서 작업 공간은 반드시 저장소 밖의 임시 폴더로 둔다.
+`run.py`는 케이스마다 새 작업 공간을 만들고, 스킬을 `.claude/skills/enforce`에 넣고, `claude -p`로 교정을 보낸 뒤 `grade.py`로 채점한다. 에이전트는 작업 공간 안에서 승인 없이 파일을 고치고 명령을 실행한다(`--permission-mode bypassPermissions`). 그래서 작업 공간(`<out_dir>`)은 반드시 저장소 밖의 임시 폴더로 둔다.
+
+**에이전트에게 돌리게 할 때:** 이 저장소의 `.claude/settings.json`이 위 명령 모양(`python3 enforce/evals/run.py ...`)을 허용한다. 승인 없는 에이전트를 띄우는 명령이라 하네스의 자동 승인 검사가 막을 수 있는데, 이 허용 규칙이 있으면 묻지 않고 돈다. 다른 경로나 모양(`cd enforce/evals && python3 run.py`)으로 부르면 규칙에 맞지 않는다. 직접 돌릴 때는 프롬프트에 `! python3 enforce/evals/run.py ...`로 입력한다.
 
 필요한 것: `claude` CLI, Node.js(npm), Python 3, swiftlint. Xcode 없이 Command Line Tools만 있는 macOS에서는 `run.py`가 swiftlint용 `TOOLCHAIN_DIR`를 잡는다.
 
