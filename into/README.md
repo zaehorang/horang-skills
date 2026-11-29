@@ -104,6 +104,26 @@ ASD-STE100으로 이 RFC 설명해줘 <문서>
 - 자동으로 맞는지 검사하는 스크립트는 없다. 중요한 결정 전에는 이름과 숫자를 원문으로 확인한다.
 - 1.0까지 있던 렌더러·검사 스크립트·모드(eli5, ste, html, interactive, 퀴즈, 쇼츠, 영상)는 뺐다. 필요하면 커밋 `71e7baa`에 있다. 지금의 퀴즈·쇼츠·롱폼은 렌더러가 아니라 대본 표다.
 
+## 정본과 다른 점
+
+정본(jha0313/skills_repo `into`, 커밋 `7bc2f56`)의 파일을 `gh api`로 받아 비교했다. 정본 파일은 이 레포에 복사해 두지 않았다.
+
+| 파일 | 정본과 | 이유 |
+|---|---|---|
+| `SKILL.md`, `formats/` 12개, `outputs/` 3개 | 같음 | |
+| `README.md` | 다름 | 설치 명령을 이 레포 것(`zaehorang/horang-skills`)으로, 출처·정본과 다른 점·테스트 절 추가 |
+| `LICENSE` | 이 레포에서 더함 | 정본 원본 MIT 라이선스 표기 |
+| `tests/run_tests.py` | 더함 | 구조 검사(링크·표 모양·대본 시간) |
+| `evals/` | 더함 | 트리거·연계 케이스와 돌린 결과 |
+
+## 테스트 돌리는 법
+
+```bash
+python3 -I tests/run_tests.py   # 구조 검사. 표준 라이브러리만, 네트워크 없음
+```
+
+트리거·뼈대 선택·연계는 스크립트로 못 본다. [evals/cases.md](evals/cases.md)의 요청을 새 대화로 돌려 `Skill into`와 맞는 `formats/` 파일이 불렸는지 센다. 결과는 `evals/results/`에 있다.
+
 ## 출처
 
 [jha0313/skills_repo](https://github.com/jha0313/skills_repo/tree/main/into)의 `into`(커밋 `7bc2f56`, 2.0)를 정본으로 가져와 고쳐 쓴다. 원본 라이선스(MIT)는 [LICENSE](LICENSE)에 있다.
