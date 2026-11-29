@@ -217,14 +217,18 @@ def main():
     case_dir, ws = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
     transcript = sys.argv[3] if len(sys.argv) > 3 else None
     case = json.loads(Path(case_dir, "case.json").read_text())
+    facts = transcript_facts(transcript)
     results = []
     for c in case["checks"]:
         try:
-            ok, detail = check_one(c, ws)
+            if c["type"] == "final":
+                missing = [w for w in c["patterns"] if w not in facts["final"]]
+                ok, detail = not missing, f"missing={missing}"
+            else:
+                ok, detail = check_one(c, ws)
         except Exception as e:  # noqa: BLE001 — 채점기는 한 check의 오류로 멈추지 않는다
             ok, detail = False, f"error: {e}"
         results.append({"name": c["name"], "ok": ok, "optional": c.get("optional", False), "detail": detail})
-    facts = transcript_facts(transcript)
     level_hits = [lv for lv in case.get("expect_level", []) if lv.lower() in facts["final"].lower()]
     report = {
         "case": case_dir.name,

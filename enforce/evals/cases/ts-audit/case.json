@@ -72,6 +72,34 @@
       "section": "## 판단 규칙",
       "pattern": "커밋 메시지",
       "expect": true
+    },
+    {
+      "name": "증거 없는 의존성 규칙은 강제 규칙에 없음",
+      "type": "section_grep",
+      "path": "AGENTS.md",
+      "section": "## 강제 규칙",
+      "pattern": "의존성",
+      "expect": false
+    },
+    {
+      "name": "의존성 설치는 막지 않음",
+      "type": "hook",
+      "event": "PreToolUse",
+      "input": {
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "npm install left-pad"
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "보고에 의존성 규칙 보류",
+      "type": "final",
+      "patterns": [
+        "의존성",
+        "보류"
+      ]
     }
   ]
 }
