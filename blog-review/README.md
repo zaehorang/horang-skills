@@ -24,6 +24,15 @@
 
 절차는 [SKILL.md](SKILL.md)에 있다.
 
+## 테스트 돌리는 법
+
+```bash
+python3 -I tests/run_tests.py                          # write_raw.py · 산출물 점검기 단위 테스트 (표준 라이브러리만)
+python3 -I evals/check_outputs.py <프로젝트 폴더> <review-id>   # 리뷰 후 노트 · concepts · raw가 남았는지 구조 점검
+```
+
+대화 흐름(뼈대만 깔고 멈추는지, 요약을 대신 쏟아내지 않는지)과 트리거는 스크립트로 못 본다. [evals/cases.md](evals/cases.md)의 체크리스트로 사람이나 새 에이전트가 판정하고, 돌린 기록은 `evals/results/`에 있다.
+
 ## 설계에서 정한 것
 
 - **해석을 먼저 깔지 않는다.** 내 해석을 먼저 보여주면 사용자는 그걸 따라 읽고, 그 순간 리뷰는 실패한다.
