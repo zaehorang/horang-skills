@@ -28,7 +28,7 @@ npx skills add zaehorang/horang-skills --skill report --skill presentation # 여
 | [`ai-readiness-cartography`](./ai-readiness-cartography) | repo가 코딩 에이전트에게 얼마나 친화적인지 100점 rubric으로 채점한 대시보드 |
 | [`behavior-spec-extraction`](./behavior-spec-extraction) | 기존 코드에서 구현 용어를 걷어낸 "관측 가능한 동작" 명세를 reverse-engineer한다 |
 | [`enforce`](./enforce) | 글로 준 지시와 교정을 lint · 테스트 · git hook · 하네스 hook으로 바꾸고, 그 장치가 실제 과거 실수를 잡는지 증명한다 |
-| [`herdr-dispatch`](./herdr-dispatch) | 옆 pane에 일을 넘길 때 모델 · 추론 강도 · 권한을 role table로 고른다 |
+| [`herdr-dispatch`](./herdr-dispatch) | 작업 · 리뷰를 다른 에이전트에 넘길 때 모델 · 추론 강도 · 권한 · 채널(서브에이전트 · `codex exec` · `claude -p` · herdr pane)을 고르고, 부른 세션은 오케스트레이터만 한다 |
 
 ### 전달한다 — "결과를 남에게 보여 줘야 한다"
 
@@ -44,7 +44,7 @@ npx skills add zaehorang/horang-skills --skill report --skill presentation # 여
   - Python 3: 검사 스크립트가 있는 스킬 전부. `ai-readiness-cartography`는 3.11+
   - Node.js: `explorable-world`
   - 헤드리스 Chromium 계열 브라우저: `report` · `presentation`(검사와 PDF)
-  - herdr pane 안(`HERDR_ENV=1`): `herdr-dispatch`
+  - claude · codex CLI: `herdr-dispatch`. pane 방식만 herdr pane 안(`HERDR_ENV=1`)이 필요하다
   - `into`는 글뿐이라 필요한 것이 없다
 - 갱신 `npx skills update` · 지우기 `npx skills remove <이름>`
 

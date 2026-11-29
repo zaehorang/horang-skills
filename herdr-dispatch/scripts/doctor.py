@@ -54,10 +54,10 @@ def read(p: Path) -> str:
 def check_herdr():
     area = "herdr"
     if os.environ.get("HERDR_ENV") != "1":
-        warn(area, "HERDR_ENV != 1 — herdr pane 밖이다. pane 교차 확인은 못 한다")
+        warn(area, "HERDR_ENV != 1 — herdr pane 밖이다. pane 방식·pane 교차 확인은 못 한다 (백그라운드 방식은 된다)")
     rc, out = run(["herdr", "--version"])
     if rc != 0:
-        fail(area, "herdr 바이너리를 못 찾음")
+        warn(area, "herdr 없음 — pane 방식은 못 쓴다. 백그라운드 방식은 된다 (herdr 검사 건너뜀)")
         return
     ver = out.strip().split()[-1]
     ok(area, f"herdr {ver}")
@@ -120,7 +120,7 @@ def check_claude():
     area = "claude"
     rc, out = run(["claude", "--version"])
     if rc != 0:
-        fail(area, "claude 바이너리를 못 찾음")
+        warn(area, "claude 없음 — claude 몫은 SKILL.md 2절 대체 표대로 codex가 맡는다 (claude 검사 건너뜀)")
         return
     ok(area, f"claude {out.strip()}")
     _, h = run(["claude", "--help"])
@@ -130,6 +130,8 @@ def check_claude():
         "--effort xhigh": r"--effort .*?xhigh",
         "--model 별칭": r"--model <model>.*?alias",
         "--disallowedTools": r"--disallowedTools",
+        "--strict-mcp-config": r"--strict-mcp-config",
+        "-p/--print": r"-p, --print",
     }.items():
         if not re.search(pat, h):
             fail(area, f"도움말에 없음: {name}")
@@ -144,7 +146,7 @@ def check_codex():
     area = "codex"
     rc, out = run(["codex", "--version"])
     if rc != 0:
-        fail(area, "codex 바이너리를 못 찾음")
+        warn(area, "codex 없음 — 리뷰는 roles.md의 \"codex 한도가 소진되면\" 규칙대로 claude가 맡는다 (codex 검사 건너뜀)")
         return
     ver = out.strip().split()[-1]
     ok(area, f"codex {ver}")
@@ -152,6 +154,13 @@ def check_codex():
     for flag in ("--approve-for-me", "--sandbox", "--ask-for-approval"):
         if flag not in h:
             fail(area, f"도움말에 없음: {flag}")
+    # codex exec 채널 (백그라운드). -a 가 없다는 전제로 approval_policy 를 -c 로 준다
+    _, eh = run(["codex", "exec", "--help"])
+    for flag in ("--output-last-message", "--sandbox", "--cd", "--skip-git-repo-check", "--approve-for-me"):
+        if flag not in eh:
+            fail(area, f"codex exec 도움말에 없음: {flag}")
+    if "--ask-for-approval" in eh:
+        warn(area, "codex exec 에 --ask-for-approval 이 생겼다 — codex-cli.md 의 -c approval_policy 우회를 다시 본다")
 
     doc = read(REFS / "codex-cli.md")
     m = re.search(r"codex-cli (\d+\.\d+\.\d+)", doc)
@@ -168,7 +177,9 @@ def check_codex():
     listed = {s for s, m in models.items() if m.get("visibility") == "list"}
 
     roles = read(REFS / "roles.md")
-    used = set(re.findall(r"`(gpt-[0-9.]+(?:-[a-z]+)?)`", roles))
+    # 역할표 줄(| 로 시작)만 센다 — 본문 설명에 나온 모델명은 "쓰는 모델"이 아니다
+    table = "\n".join(l for l in roles.splitlines() if l.lstrip().startswith("|"))
+    used = set(re.findall(r"`(gpt-[0-9.]+(?:-[a-z]+)?)`", table))
     used |= set(re.findall(r"-m (gpt-[0-9.]+(?:-[a-z]+)?)", doc + read(REFS / "verify.md")))
     gone = sorted(u for u in used if u not in models)
     hidden = sorted(u for u in used if u in models and u not in listed)
@@ -209,14 +220,39 @@ def check_codex():
 
     # 전역 설정이 켜 둔 함정
     cfg = read(HOME / ".codex/config.toml")
-    if re.search(r'^service_tier\s*=\s*"', cfg, re.M):
-        ok(area, "config.toml 에 service_tier 있음 → -c features.fast_mode=false 필수 (문서대로)")
+    # 첫 [table] 헤더 앞 = 전역 설정만 (profiles 제외). 배열 원소 줄(`  ["a"],`)은 헤더가 아니다
+    header = r"^\s*\[{1,2}[^\[\],\n]+\]{1,2}\s*(?:#.*)?$"  # [table] / [[array]] 한 줄, 쉼표 없음
+    top = re.split(header, cfg, maxsplit=1, flags=re.M)[0]
+    tier_pat = r"""^\s*["']?service_tier["']?\s*=\s*["'](\w+)["']"""
+    tier = re.search(tier_pat, top, re.M)
+    prof = re.search(r"""^\s*["']?profile["']?\s*=\s*["']([\w.-]+)["']""", top, re.M)
+    if prof:
+        sect = re.search(rf"^\s*\[profiles\.[\"']?{re.escape(prof.group(1))}[\"']?\]\s*$(.*?)(?={header}|\Z)", cfg, re.M | re.S)
+        ptier = re.search(tier_pat, sect.group(1), re.M) if sect else None
+        if ptier:
+            tier = ptier  # 활성 profile 이 전역 값을 덮는다
+    if tier and tier.group(1) in ("priority", "fast"):
+        ok(area, f"config.toml 의 service_tier = {tier.group(1)} (Fast) → -c features.fast_mode=false 필수 (문서대로)")
+    elif tier and tier.group(1) == "default":
+        ok(area, "config.toml 의 service_tier = default (Standard) — fast_mode=false 는 되돌림 대비 안전장치 (문서대로)")
     else:
-        warn(area, "config.toml 에 service_tier 없음 — fast 설명(codex-cli.md)이 더는 맞지 않을 수 있다")
+        warn(area, f"config.toml 의 service_tier = {tier.group(1) if tier else '없음'} — fast 설명(codex-cli.md)이 더는 맞지 않을 수 있다")
     if 'approvals_reviewer = "auto_review"' in cfg:
         ok(area, "config.toml 에 auto_review 켜짐 → 읽기 전용에 -a never 필수 (문서대로)")
     else:
         warn(area, "config.toml 에 auto_review 없음 — -a never 경고의 전제가 바뀌었다")
+    # 문서가 "이 설정이 켜져 있으면"으로 조건을 단 값들 — 사람마다 다르니 보고만 한다
+    def table_value(table, key):
+        sect = re.search(rf"^\s*\[{re.escape(table)}\]\s*$(.*?)(?={header}|\Z)", cfg, re.M | re.S)
+        m = re.search(rf"^\s*{key}\s*=\s*(\S+)", sect.group(1), re.M) if sect else None
+        return m.group(1).strip('"\'') if m else None
+    net = table_value("sandbox_workspace_write", "network_access")
+    ok(area, f"workspace-write 네트워크 = {net or '기본(차단)'}" + (" — 편집 역할 codex가 네트워크를 쓴다" if net == "true" else ""))
+    multi, depth = table_value("features", "multi_agent"), table_value("agents", "max_depth")
+    if multi == "false":
+        warn(area, "features.multi_agent = false — 위임한 codex가 서브에이전트를 못 띄운다 (tests.md C6)")
+    else:
+        ok(area, f"codex 서브에이전트: multi_agent = {multi or '기본'}, max_depth = {depth or '기본'}")
     if re.search(r'approval_policy\s*=\s*"(untrusted|on-failure)"', cfg):
         fail(area, "config.toml 의 approval_policy 가 폐기된 값 — codex 가 시작을 거부할 수 있다")
 
