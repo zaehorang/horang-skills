@@ -61,8 +61,8 @@ def check(project: Path, review_id: str) -> list[str]:
     if not index.is_file():
         errors.append("concepts/README.md missing")
     else:
-        # 링크 대상이 정확히 그 파일이어야 한다 (부분 문자열·다른 파일 이름은 불가)
-        targets = {t.strip().removeprefix("./") for t in re.findall(r"\]\(([^)\s]+)\)", index.read_text(encoding="utf-8"))}
+        # 링크 대상 경로가 정확히 그 파일이어야 한다 (#fragment·"title"은 떼고 비교, 부분 문자열·다른 파일은 불가)
+        targets = {t.strip().removeprefix("./") for t in re.findall(r"\]\(\s*<?([^)\s>#]+)[^)]*\)", index.read_text(encoding="utf-8"))}
         for p in files:
             if p.name not in targets:
                 errors.append(f"concepts/README.md does not list {p.name}")

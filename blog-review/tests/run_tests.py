@@ -384,6 +384,18 @@ class TestCheckOutputs(unittest.TestCase):
         idx.write_text("- [WebSocket](./websocket.md)\n", encoding="utf-8")
         self.assertEqual(self.errors(), [])
 
+    def test_index_link_with_fragment_or_title_ok(self):
+        idx = self.d / "concepts" / "README.md"
+        for link in ("[W](websocket.md#websocket)", '[W](websocket.md "설명")',
+                     "[W](<websocket.md>)", '[W](websocket.md#x "설명")'):
+            with self.subTest(link=link):
+                idx.write_text(f"- {link}\n", encoding="utf-8")
+                self.assertEqual(self.errors(), [])
+        for link in ("[W](old-websocket.md#websocket)", '[W](old-websocket.md "websocket.md")'):
+            with self.subTest(link=link):
+                idx.write_text(f"- {link}\n", encoding="utf-8")
+                self.assertTrue(self.errors())
+
     def test_frontmatter_raw_mismatch(self):
         (self.d / "reviews" / f"{RID}.md").write_text(
             "---\nraw: ../raw/other.jsonl\n---\n", encoding="utf-8")
