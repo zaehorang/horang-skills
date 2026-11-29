@@ -5,8 +5,8 @@
 
 돌리는 법(요청마다 새 대화):
 `claude -p "<요청>" --output-format stream-json --verbose --max-turns 5 --disallowedTools WebFetch WebSearch Edit Write Bash --permission-mode dontAsk --allowedTools Skill Read Glob Grep`
-→ `jq -rs '[.[]|select(.type=="assistant" or .type=="user")|.message.content[]?] as $c | ($c|map(select(.type=="tool_result")|{(.tool_use_id):(.is_error//false)})|add//{}) as $e | $c[]|select(.type=="tool_use")|[.name,(.input.skill//.input.file_path//""),(if $e[.id] then "ERROR" else "ok" end)]|@tsv'`
-→ `Skill into`와 `formats/…`·`outputs/…` Read가 **`ok`** 인 줄만 센다. `ERROR`로 끝난 호출은 불린 것으로 치지 않는다.
+→ `jq -rs '[.[]|select(.type=="assistant" or .type=="user")|.message.content[]?] as $c | ($c|map(select(.type=="tool_result")|{(.tool_use_id):(.is_error//false)})|add//{}) as $e | $c[]|select(.type=="tool_use")|.id as $i|[.name,(.input.skill//.input.file_path//""),(if ($e|has($i)|not) then "NO_RESULT" elif $e[$i] then "ERROR" else "ok" end)]|@tsv'`
+→ `Skill into`와 `formats/…`·`outputs/…` Read가 **`ok`**(대응하는 tool_result가 있고 오류가 아님)인 줄만 센다. `ERROR`·`NO_RESULT`는 불린 것으로 치지 않는다.
 
 | ID | 요청문 | 기대 |
 |---|---|---|
