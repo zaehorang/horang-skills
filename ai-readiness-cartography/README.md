@@ -1,37 +1,56 @@
 # ai-readiness-cartography
 
-repo가 코딩 에이전트에게 얼마나 친화적인지 **100점 rubric**으로 채점하고, 대시보드 HTML과 ROI 순 action list를 만든다.
+저장소가 코딩 에이전트와 일할 준비가 됐는지 100점으로 채점하고, 근거와 먼저 할 일을 한 장짜리 HTML로 보여 준다.
 
-## 왜 만들었나
+## 언제
 
-"이 repo를 에이전트가 잘 다룰 수 있을까"를 감으로만 알았다. CLAUDE.md가 있다고 좋은 게 아니고, 문서 속 경로가 실제로 존재하는지는 아무도 확인하지 않는다. 점수로 보이면 어디부터 고칠지 정할 수 있다.
+- "이 레포 에이전트 친화적이야?", "AI 준비도 점수 매겨줘"
+- CLAUDE.md·AGENTS.md에 적힌 경로가 실제로 있는지 확인하고 싶을 때
+- 몇 달 뒤 다시 재서 전후를 비교하고 싶을 때
 
-## 무엇을 해주나
-
-세 가지를 한 번에 만든다.
-
-1. **JSON 점수표** — 7범주(Navigation · Context Quality · Tribal Knowledge · Dependency Mapping · Verification Gates · Freshness · Agent Outcomes), 증거, 발견, ROI 액션
-2. **단일 HTML 대시보드** — 사람이 보고 결정하는 용도. Inter + JetBrains Mono, 밝은 바탕의 기술 계기판
-3. **ROI 순 action list** — 효과 대비 비용으로 정렬한 다음 할 일
-
-번들된 `scripts/score.py`가 자동으로 잡는 것 중 가장 중요한 건 **hallucinated path 검증**이다. 문서가 가리키는 모든 경로 후보가 실제 존재하는지 전부 확인한다. 그 외 문서 drift(mtime 비교), god file, AGENTS.md 옆에 import 없는 CLAUDE.md 같은 함정도 잡는다.
-
-## 어떻게 쓰나
+## 설치
 
 `dev` bundle에 있다 → [설치](../docs/install.md)
 
-> 이 레포 AI-readiness 점수 매겨줘
-> 우리 repo가 얼마나 agent-friendly한지 보여줘
+필요한 것: Python 3.11+. 다른 패키지는 없다. git이 있으면 낡음 판정이 정확하다.
 
-절차는 [SKILL.md](SKILL.md), rubric은 [references/scoring-rubric.md](references/scoring-rubric.md)에 있다.
+## 예시
 
-## 설계에서 정한 것
+> **사용자:** 이 레포 AI 준비도 점수 매겨줘
+>
+> **에이전트:** 58/100 · AI-Fragile. 약한 곳은 C 숨은 지식(6/20)과 D 의존성 지도(4/15)입니다.
+> 없는 경로 후보 3건을 열어 보니 2건은 옮겨진 파일, 1건은 빌드 때 생기는 파일이었습니다.
+> 먼저 할 일: ① 틀린 경로 2건 고치기(약 30분) ② `docs/adr/`에 결정 이유 남기기(약 3시간) ③ 의존성 그림 추가(약 2.5시간). 시간은 추정입니다.
+> 파일: `docs/ai-readiness-map.html`, `docs/ai-readiness-score.json`
 
-- **점수는 스크립트가 낸다.** 모델은 JSON을 HTML에 채우고 수동 항목만 보탠다. 같은 repo면 같은 점수가 나와야 비교가 된다.
-- **자동이 못 잡는 것은 Manual로 표시한다.** 빠른 명령의 깊이, tribal knowledge의 질, critic 리뷰 품질은 사람이 본다. 자동 점수인 척하지 않는다.
-- **장식 없는 계기판.** 이름은 cartography지만 양피지 · 나침반 같은 지도 장식은 쓰지 않는다. 의사결정용 화면이다.
+스크립트만 써도 된다.
 
-## 한계
+```bash
+python3 -I scripts/score.py ~/work/acme-web                      # markdown 요약
+python3 -I scripts/score.py ~/work/acme-web --json score.json    # JSON도 저장
+python3 -I scripts/score.py ~/work/acme-web --lang en            # 문구만 영어, 점수는 같다
+python3 -I scripts/fill_template.py score.json -o map.html       # 대시보드 복사본 채우기
+python3 -I scripts/fill_template.py --check map.html             # 남은 자리 검사
+python3 -I tests/run_tests.py
+```
 
-- 산출물 예시가 아직 없다.
-- rubric v2 기준이라 기준이 바뀌면 다시 채점해야 한다.
+## 못 하는 것
+
+- 파일과 낱말이 있는지만 본다. 문서가 맞는 말인지, 명령이 도는지는 사람이나 에이전트가 읽어야 한다.
+- 점수가 높으면 에이전트가 더 잘한다는 뜻은 아니다. 반대 결과를 낸 연구도 있다(`references/scoring-rubric.md` "출처"). 배점과 등급은 이 스킬이 정한 것이다.
+- 제목 판정은 영어 낱말만 본다. 한국어 제목만 쓰는 저장소는 C가 낮게 나온다.
+- 폴더 없이 루트에만 코드를 둔 저장소, 깊은 워크스페이스(`crates/*` 등)는 module로 잘 나누지 못한다.
+- "없는 경로"는 후보다. 만들어질 파일이나 다른 저장소의 파일이 섞인다.
+- 저장소를 고치지 않는다. 읽기만 하고, JSON과 HTML 두 파일을 쓴다. 두 파일에는 저장소 이름·브랜치·파일 경로가 들어가니 공개하기 전에 확인한다.
+
+## 바뀐 점 (2.1.0, 2026-11)
+
+- `.tsx`를 `.ts`로 잘라 없는 경로로 세던 오류를 고침. `src/features|modules|domains/*`를 module로 인식. 둘 다 외부 기여 PR #1(@hahmee)에서 시작했다.
+- 루트에 `AGENTS.md`만 있어도 감점하지 않음. 낡음은 git 커밋 시각으로 판정.
+- 영어판을 합침(`--lang en`).
+- 템플릿을 자리표시로 바꾸고, 남은 자리를 검사하는 명령을 더함. JSON에 절대 경로를 남기지 않음.
+- v2 점수와 비교할 수 없다(루브릭 v2.1).
+
+## 출처
+
+[jha0313/skills_repo](https://github.com/jha0313/skills_repo/tree/main/ai-readiness-cartography)의 `ai-readiness-cartography`(커밋 `59dfed2`, v2.1.0)를 정본으로 가져와 고쳐 쓴다. 원본 라이선스(MIT)는 [LICENSE](LICENSE)에 있다.
