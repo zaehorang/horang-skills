@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""eval 채점기. 명세 하나를 세 축으로 채점한다. stdlib only.
+"""eval 채점기. 기계적으로 정확히 판정되는 두 가지만 본다. stdlib only.
 
     python3 grade_spec.py <spec.md> [--rubric rubric.json]
 
-1. 구현 용어: lint_spec 에러가 0이고, 픽스처 코드의 식별자가 명세에 한 글자도 없다
-2. 관측 가능한 동작만: rubric의 must_not_include 용어가 없다
-3. 빠진 동작 없음: rubric의 must_cover 항목마다 "한 줄 안에서" 키워드 묶음이 모두 맞는다 ("re:" 접두사는 정규식)
-키워드 채점은 거친 근사다. 통과해도 의미가 맞다는 보장은 없어서 결과 기록에 사람이 읽은 판정을 따로 적는다.
+1. 구현 용어: lint_spec 에러가 0이다
+2. 코드 식별자 누출: 픽스처 코드의 함수·클래스·변수·소문자 사전 키 이름이 명세에 없다
+
+"관측 가능한 동작만 남았는가"와 "빠진 동작이 없는가"는 키워드로 판정하지 않는다(표현이 달라지면 오판한다).
+rubric.json의 체크리스트를 사람이나 새 컨텍스트 에이전트가 읽고 판정한다 (cases.md E1).
 """
 from __future__ import annotations
 
@@ -56,21 +57,6 @@ def _mentions(text: str, ident: str) -> bool:
     return re.search(r"(?<![A-Za-z0-9_])" + re.escape(ident) + r"(?![A-Za-z0-9_])", text, re.I) is not None
 
 
-def _kw_hit(line: str, kw: str) -> bool:
-    if kw.startswith("re:"):
-        return re.search(kw[3:], line) is not None
-    return kw in line
-
-
-def covers(text: str, all_of: list[list[str]]) -> bool:
-    """한 줄 안에서 모든 묶음이 하나 이상 맞아야 그 동작을 적은 것으로 본다.
-    줄 단위로 보는 이유: 다른 동작을 적은 문장의 단어에 우연히 맞아 통과하는 것을 막는다."""
-    return any(
-        all(any(_kw_hit(line, kw) for kw in group) for group in all_of)
-        for line in text.splitlines()
-    )
-
-
 def grade(spec_path: Path, rubric_path: Path) -> dict:
     lint = _load_lint()
     rubric = json.loads(rubric_path.read_text(encoding="utf-8"))
@@ -79,22 +65,10 @@ def grade(spec_path: Path, rubric_path: Path) -> dict:
 
     lint_errors = [f for f in lint.lint_file(spec_path) if f.level == "ERROR"]
     leaked = sorted(i for i in fixture_identifiers(fixture) if _mentions(text, i))
-    forbidden = [
-        r["name"] for r in rubric["must_not_include"]
-        if any(w.lower() in text.lower() for w in r["any_of"])
-    ]
-    missing = [
-        r["name"] for r in rubric["must_cover"]
-        if not covers(text, r["all_of"])
-    ]
     return {
         "lint_errors": [f"L{f.line} {f.message}" for f in lint_errors],
         "leaked_identifiers": leaked,
-        "forbidden_present": forbidden,
-        "missing_behaviors": missing,
-        "covered": len(rubric["must_cover"]) - len(missing),
-        "total": len(rubric["must_cover"]),
-        "pass": not (lint_errors or leaked or forbidden or missing),
+        "pass": not (lint_errors or leaked),
     }
 
 

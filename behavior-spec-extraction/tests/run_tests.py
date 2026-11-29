@@ -391,10 +391,9 @@ class EvalGrader(Base):
     def grade(self, text: str) -> dict:
         return grade_mod.grade(self.write(text), self.RUBRIC)
 
-    def test_good_spec_passes_all_three_axes(self):
+    def test_good_spec_passes(self):
         r = self.grade(self.GOOD)
         self.assertTrue(r["pass"], r)
-        self.assertEqual(r["covered"], r["total"])
 
     def test_leaked_fixture_identifier_fails(self):
         r = self.grade(self.GOOD.replace("쿠폰 코드 —", "쿠폰 코드 (이름은 CouponError 계열) —"))
@@ -414,24 +413,10 @@ class EvalGrader(Base):
         r = self.grade(self.GOOD.replace("쿠폰 코드 —", "쿠폰 코드 (WELCOME10, key) —"))
         self.assertEqual(r["leaked_identifiers"], [])
 
-    def test_forbidden_term_is_case_insensitive(self):
-        r = self.grade(self.GOOD.replace("장바구니 합계 금액", "장바구니 합계 금액. Cache에 둔다"))
-        self.assertIn("관측되지 않는 내부 조회 저장소", r["forbidden_present"])
-
-    def test_unrelated_line_with_same_number_does_not_cover_the_cap(self):
-        line = self.BEHAVIOR_LINES["퍼센트 할인 상한 10,000원"]
-        r = self.grade(self.GOOD.replace(line, "- 배송비는 10,000원이다\n"))
-        self.assertEqual(r["missing_behaviors"], ["퍼센트 할인 상한 10,000원"])
-
     def test_identifier_match_needs_word_boundary(self):
         # "discounted"는 식별자 discount와 다른 단어다
         r = self.grade(self.GOOD.replace("쿠폰 코드 —", "쿠폰 코드 (discounted) —"))
         self.assertNotIn("discount", r["leaked_identifiers"])
-
-    def test_unobservable_internal_cache_fails(self):
-        r = self.grade(self.GOOD.replace("장바구니 합계 금액", "장바구니 합계 금액. 조회한 쿠폰은 캐시에 둔다"))
-        self.assertIn("관측되지 않는 내부 조회 저장소", r["forbidden_present"])
-        self.assertFalse(r["pass"])  # 린트는 캐시를 경고로만 보므로 채점기가 막아야 한다
 
     def test_identifier_the_linter_cannot_see_is_caught_case_insensitively(self):
         r = self.grade(self.GOOD.replace("쿠폰 코드 —", "쿠폰 코드 (Min_Order_Amount) —"))
@@ -439,46 +424,7 @@ class EvalGrader(Base):
         self.assertTrue(r["leaked_identifiers"])
         self.assertFalse(r["pass"])
 
-    def test_every_group_of_all_of_must_match(self):
-        import json
-        rub = self.dir / "rubric.json"
-        (self.dir / "fx").mkdir()
-        rub.write_text(json.dumps({"fixture": "fx", "must_not_include": [],
-                                   "must_cover": [{"name": "둘 다", "all_of": [["만료"], ["30,000"]]}]}), encoding="utf-8")
-        both = "만료와 30,000원을 한 줄에 적었다\n"
-        split = "만료만 적었다\n30,000원만 적었다\n"  # 두 묶음이 서로 다른 줄에 흩어지면 맞지 않는다
-        self.assertEqual(grade_mod.grade(self.write(both, "a.md"), rub)["missing_behaviors"], [])
-        self.assertEqual(grade_mod.grade(self.write(split, "b.md"), rub)["missing_behaviors"], ["둘 다"])
-
-    def test_re_prefixed_keyword_is_a_regex(self):
-        self.assertTrue(grade_mod.covers("결제는 0원 밑으로", [["re:(?<![\\d,])0원"]]))
-        self.assertFalse(grade_mod.covers("한도는 10,000원", [["re:(?<![\\d,])0원"]]))
-
-    # 동작 이름 -> GOOD에서 그 동작만 적은 줄. 그 줄을 지우면 그 동작만 빠졌다고 나와야 한다.
-    BEHAVIOR_LINES = {
-        "코드 대소문자·앞뒤 공백 무시": "- 쿠폰 코드 — 사용자가 입력한다. 대소문자와 앞뒤 공백은 구분하지 않는다\n",
-        "없는 쿠폰 거절": "- 없는 코드면 \"존재하지 않는 쿠폰입니다\" 안내가 보인다\n",
-        "만료 쿠폰 거절": "- 유효기간이 지난 쿠폰이면 만료 안내가 보인다\n",
-        "최소 주문 금액 30,000원": "- 장바구니가 30,000원보다 적으면 쿠폰을 쓸 수 없다는 안내가 보인다\n",
-        "사용자별 1회 사용 제한": "- 같은 사용자가 같은 쿠폰을 두 번째로 쓰면 이미 사용한 쿠폰이라는 안내가 보인다\n",
-        "퍼센트 쿠폰 10%": "- 결제 금액의 10%를 깎아 주는 쿠폰이 있다\n",
-        "퍼센트 할인 상한 10,000원": "- 퍼센트로 깎아 주는 쿠폰은 할인이 최대 10,000원을 넘지 않는다\n",
-        "정액 쿠폰 5,000원": "- 정액 쿠폰은 5,000원을 깎아 준다\n",
-        "결제 금액은 0원 밑으로 내려가지 않음": "- 결제 금액은 0원 밑으로 내려가지 않는다\n",
-        "거절되면 쿠폰이 사용된 것으로 치지 않음": "- 쿠폰 적용에 실패하면 그 쿠폰이 사용된 것으로 치지 않아 조건을 맞춘 뒤 다시 쓸 수 있다\n",
-    }
-
-    def test_deleting_the_one_line_of_a_behavior_reports_exactly_that_behavior(self):
-        rubric = __import__("json").loads(self.RUBRIC.read_text(encoding="utf-8"))
-        self.assertEqual(set(self.BEHAVIOR_LINES), {r["name"] for r in rubric["must_cover"]})
-        for name, line in self.BEHAVIOR_LINES.items():
-            with self.subTest(behavior=name):
-                self.assertEqual(self.GOOD.count(line), 1, line)
-                r = self.grade(self.GOOD.replace(line, ""))
-                self.assertEqual(r["missing_behaviors"], [name])
-                self.assertFalse(r["pass"])
-
-    def test_lint_error_fails_even_if_behaviors_covered(self):
+    def test_lint_error_fails_the_grade(self):
         r = self.grade(self.GOOD.replace("## Goal", "## 기타"))
         self.assertTrue(r["lint_errors"])
         self.assertFalse(r["pass"])
@@ -487,6 +433,17 @@ class EvalGrader(Base):
         ids = grade_mod.fixture_identifiers(ROOT / "evals" / "fixtures" / "coupon-checkout")
         for name in ["apply_coupon", "CouponError", "lookup_cache", "MIN_ORDER_AMOUNT"]:
             self.assertIn(name, ids)
+
+    def test_expression_variety_does_not_change_the_grade(self):
+        # 키워드 판정을 하지 않으므로 같은 뜻의 다른 표현·줄바꿈이 결과를 바꾸지 않는다
+        alt = (self.GOOD.replace("대소문자와 앞뒤 공백은", "대소문자와\n  앞뒤 공백은")
+               .replace("0원 밑으로 내려가지 않는다", "0원 이상이다"))
+        self.assertTrue(self.grade(alt)["pass"])
+
+    def test_rubric_checklist_is_a_plain_list_for_readers(self):
+        r = __import__("json").loads(self.RUBRIC.read_text(encoding="utf-8"))
+        self.assertEqual(len(r["checklist_must_cover"]), 10)
+        self.assertNotIn("must_cover", r)
 
     def test_cli_exit_code_follows_pass(self):
         good = subprocess.run([sys.executable, "-I", str(GRADE), str(self.write(self.GOOD))], capture_output=True, text=True)

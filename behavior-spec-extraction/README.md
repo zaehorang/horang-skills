@@ -28,7 +28,7 @@
 
 ```bash
 python3 -I tests/run_tests.py                       # 린트 · eval 채점기 단위 테스트 (표준 라이브러리만)
-python3 -I evals/grade_spec.py <명세.md>            # eval 채점: 구현 용어 · 관측 가능성 · 빠진 동작
+python3 -I evals/grade_spec.py <명세.md>            # eval 채점: 구현 용어 · 식별자 누출 (빠진 동작은 rubric 체크리스트로 사람이 판정)
 ```
 
 트리거 케이스와 eval 절차는 [evals/cases.md](evals/cases.md), 돌린 기록은 `evals/results/`에 있다.
