@@ -51,6 +51,16 @@ python3 -I tests/run_tests.py
 - 템플릿을 자리표시로 바꾸고, 남은 자리를 검사하는 명령을 더함. JSON에 절대 경로를 남기지 않음.
 - v2 점수와 비교할 수 없다(루브릭 v2.1).
 
+## 테스트 돌리는 법
+
+```bash
+python3 -I tests/run_tests.py
+```
+
+표준 라이브러리만 쓰고, 임시 폴더만 만든다. 점수를 고정하는 테스트(`SubScores`·`Grades`·`FixtureRepos`)는 배점이 바뀌면 일부러 깨진다 — 바뀐 값이 맞는지 `references/scoring-rubric.md`와 대조한 뒤 테스트의 기대값을 고친다. 스크립트가 못 보는 에이전트 행동(발동·절차·금지)은 [evals/cases.md](evals/cases.md)에 적었다.
+
+정본(jha0313/skills_repo)을 다시 가져올 때는 스크립트·템플릿을 바꾼 뒤 위 명령을 돌려 통과를 확인하고, 깨지면 정본 변경인지 이 레포 테스트의 오류인지 가려서 처리한다.
+
 ## 출처
 
 [jha0313/skills_repo](https://github.com/jha0313/skills_repo/tree/main/ai-readiness-cartography)의 `ai-readiness-cartography`(커밋 `59dfed2`, v2.1.0)를 정본으로 가져와 고쳐 쓴다. 원본 라이선스(MIT)는 [LICENSE](LICENSE)에 있다.
