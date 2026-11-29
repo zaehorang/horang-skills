@@ -44,6 +44,7 @@ class Case:
     edits: list[tuple[str, str]] = field(default_factory=list)
     absent: set[str] = field(default_factory=set)
     render: bool = False                            # 크롬 렌더가 필요한가
+    slide: int = 0                                  # 0 이 아니면 expect·absent 를 그 장의 결과만으로 본다 (다른 장에도 걸리는 정보성 검사용)
 
     def build(self, src: str) -> str:
         for old, new in self.edits:
@@ -52,6 +53,17 @@ class Case:
             src = src.replace(old, new, 1)
         return src
 
+
+def _box(h: int, align: str, margin_top: int = 0) -> list[tuple[str, str]]:
+    """1장 본문을 높이 h px 의 칠해진 상자 하나로 바꾼다. 본문 영역은 약 570px 이다."""
+    return [("</style>", '.slide:first-of-type .content>*:not(.tvb){display:none!important}'
+                         f'.slide:first-of-type .content{{{align}}}</style>'),
+            ('<div class="content">', f'<div class="content"><div class="tvb" style="height:{h}px;'
+                                      f'margin-top:{margin_top}px;background:var(--card)"></div>')]
+
+
+CENTER = "display:flex!important;align-items:center;justify-content:center"
+TOP = "display:block!important"
 
 RESPONSIVE_BLOCK = """    @media (max-width:900px){ .split{grid-template-columns:1fr} }
     @media print{"""
@@ -249,6 +261,69 @@ CASES = [
          edits=[("--canvas-h: 720px", "--canvas-h: 800px")],
          render=True),
 
+    # ---- 경계값 쌍: 기준 바로 안쪽은 오탐이 없어야 하고, 바로 바깥쪽은 잡혀야 한다 ----
+    Case("font-floor/inside", "하한 14.4px 바로 아래(14px)도 잡는다",
+         expect={"font-floor"},
+         edits=[("    .foot{display:flex;", "    .tiny-label{font-size:14px}\n    .foot{display:flex;")]),
+    Case("font-floor/at-floor", "하한 14.4px 그대로는 통과한다",
+         absent={"font-floor"},
+         edits=[("    .foot{display:flex;", "    .tiny-label{font-size:14.4px}\n    .foot{display:flex;")]),
+
+    Case("title-style/yo", "'~요' 로 끝나는 장 제목도 서술형이다",
+         expect={"title-style"},
+         edits=[('<h2>A는 감소, B는 유지</h2>', '<h2>A는 줄고 B는 남아요</h2>')]),
+    Case("title-style/period", "마침표가 붙은 서술형도 잡는다",
+         expect={"title-style"},
+         edits=[('<h2>A는 감소, B는 유지</h2>', '<h2>A는 줄었다.</h2>')]),
+    Case("title-style/question", "질문형 제목과 명사형 제목은 서술형이 아니다",
+         absent={"title-style"},
+         edits=[('<h2>A는 감소, B는 유지</h2>', '<h2>A는 왜 줄었는가?</h2>')]),
+
+    Case("contrast/inside", "보통 글자 4.54:1 은 하한 4.5:1 을 넘으므로 통과한다",
+         absent={"text-contrast"},
+         edits=[('<p class="lead">상황 서술 두 줄까지.</p>',
+                 '<p class="lead">상황 서술 두 줄까지.</p><p style="font-size:18px;color:#767676;margin:0">보통 크기 글자</p>')],
+         render=True),
+    Case("contrast/outside", "보통 글자 4.48:1 은 하한 4.5:1 미만이라 잡는다",
+         expect={"text-contrast"},
+         edits=[('<p class="lead">상황 서술 두 줄까지.</p>',
+                 '<p class="lead">상황 서술 두 줄까지.</p><p style="font-size:18px;color:#777777;margin:0">보통 크기 글자</p>')],
+         render=True),
+    Case("contrast/large-inside", "큰 글자 3.03:1 은 하한 3:1 을 넘으므로 통과한다",
+         absent={"text-contrast"},
+         edits=[('<p class="lead">상황 서술 두 줄까지.</p>', '<p class="lead" style="color:#949494">상황 서술 두 줄까지.</p>')],
+         render=True),
+    Case("contrast/large-outside", "큰 글자 3:1 미만이면 잡는다",
+         expect={"text-contrast"},
+         edits=[('<p class="lead">상황 서술 두 줄까지.</p>', '<p class="lead" style="color:#959595">상황 서술 두 줄까지.</p>')],
+         render=True),
+
+    Case("empty-content/inside", "위·아래 합 33% 는 기준 35% 안쪽이라 알리지 않는다",
+         absent={"empty-content", "empty-below"}, edits=_box(380, CENTER), slide=1, render=True),
+    Case("empty-content/outside", "위·아래 합 41% 는 기준 35% 를 넘으므로 알린다",
+         expect={"empty-content"}, absent={"empty-below"}, edits=_box(340, CENTER), slide=1, render=True),
+    Case("empty-below/outside", "아래 41% 가 비면 위에 몰린 것이다",
+         expect={"empty-below"}, edits=_box(340, TOP), slide=1, render=True),
+    Case("empty-below/inside", "위 8% · 아래 29% 는 아래 기준 33% 안쪽이라 몰림 경고가 아니다",
+         expect={"empty-content"}, absent={"empty-below"}, edits=_box(359, TOP, margin_top=46), slide=1, render=True),
+
+    Case("orphan/two-chars", "마지막 줄이 두 글자(2em)여도 기준 2.3em 미만이라 잡는다",
+         expect={"orphan"},
+         edits=[('<div class="content">', '<div class="content"><p style="width:11.5em;text-wrap:wrap">가나다라마 바사아자차 카타</p>')],
+         render=True),
+    Case("orphan/three-chars", "마지막 줄이 세 글자(3em)면 통과한다",
+         absent={"orphan"},
+         edits=[('<div class="content">', '<div class="content"><p style="width:11.5em;text-wrap:wrap">가나다라마 바사아자차 카타파</p>')],
+         render=True),
+
+    Case("dg-budget/at-limit", "구조도 노드 9개는 예산 안이다",
+         absent={"dg-budget"}, render=True),
+    Case("dg-budget/over", "구조도 노드가 10개면 예산을 넘는다",
+         expect={"dg-budget"},
+         edits=[('<div class="dg-node" id="o-out" style="--x:5;--y:1">결과</div>',
+                 '<div class="dg-node" id="o-out" style="--x:5;--y:1">결과</div><div class="dg-node" id="x1" style="--x:1;--y:3">추가</div>')],
+         render=True),
+
     Case("overflow",
          "내용이 넘치면 overflow:hidden 이라 조용히 잘린다",
          expect={"overflow"},
@@ -290,13 +365,14 @@ def run_case(case: Case, src: str, workdir: Path, use_render: bool) -> tuple[boo
     if case.name == "foot-position" and use_render:
         assert not any("렌더 검사 통과" in i["message"] for i in f.items), f.items
 
-    fired = {i["check"] for i in f.items if i["level"] in ("error", "warn", "info")}
+    scoped = [i for i in f.items if not case.slide or i["message"].startswith(f"{case.slide}장")]
+    fired = {i["check"] for i in scoped if i["level"] in ("error", "warn", "info")}
     errors = {i["check"] for i in f.items if i["level"] == "error"}
 
     expected_levels = {"template-css": "info", "empty-content": "info", "foot-position": "warn", "dead-css": "warn",
                        "palette": "warn", "dg-edge": "error", "dg-overlap": "error", "dg-numbers": "error",
                        "code-overflow": "error", "code-budget": "warn", "guide": "warn", "text-contrast": "error",
-                       "title-style": "warn", "accent-text": "warn",
+                       "title-style": "warn", "accent-text": "warn", "dg-budget": "warn",
                        "empty-below": "warn", "orphan": "warn"}
     for item in f.items:
         if item["check"] in expected_levels and item["level"] != expected_levels[item["check"]]:
