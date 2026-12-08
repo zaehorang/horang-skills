@@ -2,9 +2,9 @@
 
 블로그 글 · 문서 · 발표 자료에 넣을 **계속 움직이는 다이어그램**을 JS 없는 `.svg` 파일 하나로 만든다.
 
-**예시:** [OSI 7계층](https://zaehorang.github.io/horang-skills/animated-svg-diagram/examples/osi-7-layer.svg) — 보낼 때 TCP·IP 헤더와 링크 정보가 붙고, 받을 때 역순으로 빠진다 · [기본 템플릿](https://zaehorang.github.io/horang-skills/animated-svg-diagram/assets/template.svg)
+**예시:** [OSI 7계층](https://zaehorang.github.io/horang-skills/animated-svg-diagram/examples/osi-7-layer.svg) — 보낼 때 헤더가 붙고, 받을 때 역순으로 빠진다 · [기본 템플릿](https://zaehorang.github.io/horang-skills/animated-svg-diagram/assets/template.svg)
 
-![OSI 7계층 — 보낼 때 TCP·IP 헤더와 링크 정보가 붙고, 받을 때 역순으로 빠진다](examples/osi-7-layer.svg)
+![OSI 7계층 — 보낼 때 헤더가 붙고, 받을 때 역순으로 빠진다](examples/osi-7-layer.svg)
 
 ## 왜 만들었나
 
@@ -30,6 +30,8 @@
 
 - **`<img>` 안에서 도는 것만 쓴다.** CSS `@keyframes`와 SMIL만 쓴다. `<img>` 속 SVG에서는 script · hover · 외부 폰트가 동작하지 않으므로 처음부터 쓰지 않는다.
 - **마스터 루프 하나.** 서로 맞물려야 하는 움직임은 모두 한 주기의 약수로 맞춘다. 그래야 몇 바퀴를 돌아도 어긋나지 않는다.
+- **읽을 시간을 준다.** 한 바퀴는 4–10초가 기본이고, 단계가 10개 이상이면 14초까지 늘린다. 단계 캡션은 한 줄 6단어 이하로 쓰고, 단계마다 단어 수 × 0.25초 이상(최소 0.8초, 핵심 단계는 1.5초 이상) 머문다. 긴 설명은 그림이 아니라 본문 글로 옮긴다.
+- **휴대폰 폭에서도 읽힌다.** 폭 920짜리 그림은 390px 화면에서 0.42배로 줄어든다. 읽어야 하는 글자는 390px에서 11px 이상, 곧 SVG 단위 26 이상으로 둔다. 다 담기지 않으면 세부 설명을 본문으로 옮기거나, 좁은 폭용 그림을 따로 만들거나, 그림을 둘로 나눈다.
 - **조용히 깨지는 것은 스크립트로 잡는다.** SMIL은 `values`와 `keyTimes` 개수가 하나만 틀려도 에러 없이 그 애니메이션만 멈춘다. `scripts/check-svg.mjs`가 이런 실수와 `<img>`에서 동작하지 않는 요소를 먼저 잡고, 그다음 브라우저로 렌더를 확인한다.
 - **움직임은 줄일 수 있게 한다.** 움직이는 오버레이는 모두 `.motion` 그룹에 넣고, `prefers-reduced-motion`이 켜지면 통째로 숨긴다. 정적 그림만으로 방향과 변화 요약이 읽힌다.
 
