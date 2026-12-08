@@ -1,0 +1,178 @@
+// Scene JSON -> resolved geometry (boxes, text blocks, arrows). Shared by sketch.mjs and check.mjs.
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadFont } from './font.mjs';
+
+const FONT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'fonts');
+let fonts;
+export function getFonts() {
+  // first font that has the glyph wins: Excalifont for Latin, Gaegu for Hangul and the rest
+  fonts ??= [
+    Object.assign(loadFont(join(FONT_DIR, 'Excalifont-Regular-latin.woff2')), { key: 'e', scale: 1, track: 1 }),
+    Object.assign(loadFont(join(FONT_DIR, 'Gaegu-Bold.ttf.gz')), { key: 'k', scale: 1.12, track: 0.9 }),
+  ];
+  return fonts;
+}
+
+export const COLORS = {
+  // name: [fill, stroke]
+  gray: ['#e9ecef', '#1e1e1e'],
+  white: ['#ffffff', '#1e1e1e'],
+  green: ['#b2f2bb', '#2f9e44'],
+  blue: ['#a5d8ff', '#1971c2'],
+  yellow: ['#ffec99', '#f08c00'],
+  red: ['#ffc9c9', '#e03131'],
+  violet: ['#d0bfff', '#6741d9'],
+  none: ['none', '#1e1e1e'],
+};
+export const INK = { ink: '#1e1e1e', gray: '#868e96', red: '#e03131', blue: '#1971c2', green: '#2f9e44', orange: '#f08c00', violet: '#6741d9', white: '#ffffff' };
+
+export const LINE_HEIGHT = 1.3;
+const PAD = 10;
+
+// one line of text -> glyph runs and width
+export function shapeLine(str, size) {
+  const glyphs = [];
+  const missing = [];
+  let x = 0;
+  for (const ch of str) {
+    const cp = ch.codePointAt(0);
+    const f = getFonts().find((f) => f.has(cp));
+    if (!f) {
+      missing.push(ch);
+      glyphs.push({ ch, x, size, fallback: true });
+      x += size * (cp < 0x1100 ? 0.55 : 1);
+      continue;
+    }
+    const s = size * f.scale;
+    glyphs.push({ ch, cp, font: f, x, size: s });
+    x += f.advance(cp) * s * f.track;
+  }
+  return { glyphs, width: x, missing };
+}
+
+// text block: lines, anchor point and alignment -> positioned lines and bbox
+export function layoutText(text, size, { x, y, align = 'left', valign = 'top' }) {
+  const lines = String(text).split('\n').map((l) => shapeLine(l, size));
+  const lh = size * LINE_HEIGHT;
+  const h = lines.length * lh;
+  const w = Math.max(0, ...lines.map((l) => l.width));
+  const top = valign === 'middle' ? y - h / 2 : valign === 'bottom' ? y - h : y;
+  const placed = lines.map((l, i) => {
+    const left = align === 'center' ? x - l.width / 2 : align === 'right' ? x - l.width : x;
+    return { ...l, left, baseline: top + i * lh + lh / 2 + size * 0.33 };
+  });
+  const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  return { lines: placed, bbox: { x: left, y: top, w, h }, size, missing: lines.flatMap((l) => l.missing) };
+}
+
+const center = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+function sidePoint(b, side) {
+  const c = center(b);
+  return { top: { x: c.x, y: b.y }, bottom: { x: c.x, y: b.y + b.h }, left: { x: b.x, y: c.y }, right: { x: b.x + b.w, y: c.y } }[side];
+}
+// where the ray from the centre of b towards p leaves b
+function clipToBox(b, p) {
+  const c = center(b);
+  const dx = p.x - c.x, dy = p.y - c.y;
+  if (b.shape === 'ellipse') {
+    const t = 1 / Math.sqrt((dx * dx) / ((b.w / 2) ** 2) + (dy * dy) / ((b.h / 2) ** 2));
+    return { x: c.x + dx * t, y: c.y + dy * t };
+  }
+  const t = Math.min(dx ? b.w / 2 / Math.abs(dx) : Infinity, dy ? b.h / 2 / Math.abs(dy) : Infinity);
+  return { x: c.x + dx * t, y: c.y + dy * t };
+}
+const towards = (a, b, d) => { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: a.x + ((b.x - a.x) / L) * d, y: a.y + ((b.y - a.y) / L) * d }; };
+
+function connect(A, B, fromSide, toSide) {
+  let p, q;
+  if (fromSide || toSide) {
+    p = fromSide ? sidePoint(A, fromSide) : clipToBox(A, center(B));
+    q = toSide ? sidePoint(B, toSide) : clipToBox(B, center(A));
+    // straighten when only one side was given and the other box is in line
+    if (fromSide && !toSide && (fromSide === 'left' || fromSide === 'right') && p.y > B.y && p.y < B.y + B.h) q = { x: fromSide === 'right' ? B.x : B.x + B.w, y: p.y };
+    if (fromSide && !toSide && (fromSide === 'top' || fromSide === 'bottom') && p.x > B.x && p.x < B.x + B.w) q = { x: p.x, y: fromSide === 'bottom' ? B.y : B.y + B.h };
+  } else {
+    const oy = [Math.max(A.y, B.y), Math.min(A.y + A.h, B.y + B.h)];
+    const ox = [Math.max(A.x, B.x), Math.min(A.x + A.w, B.x + B.w)];
+    if (oy[1] - oy[0] > 12 && (A.x + A.w <= B.x || B.x + B.w <= A.x)) {
+      const y = (oy[0] + oy[1]) / 2;
+      const right = A.x + A.w <= B.x;
+      p = { x: right ? A.x + A.w : A.x, y }; q = { x: right ? B.x : B.x + B.w, y };
+    } else if (ox[1] - ox[0] > 12 && (A.y + A.h <= B.y || B.y + B.h <= A.y)) {
+      const x = (ox[0] + ox[1]) / 2;
+      const down = A.y + A.h <= B.y;
+      p = { x, y: down ? A.y + A.h : A.y }; q = { x, y: down ? B.y : B.y + B.h };
+    } else {
+      p = clipToBox(A, center(B)); q = clipToBox(B, center(A));
+    }
+  }
+  return [towards(p, q, 3), towards(q, p, 5)];
+}
+
+export function resolve(scene) {
+  const issues = [];
+  const err = (msg) => issues.push({ severity: 'error', msg });
+  const W = scene.width, H = scene.height;
+  if (!(W > 0 && H > 0)) err('scene needs positive "width" and "height"');
+  const base = scene.fontSize ?? 18;
+  const shapes = new Map();
+  const items = [];
+  (scene.elements ?? []).forEach((e, i) => {
+    const where = e.id ? `${e.type} "${e.id}"` : `elements[${i}] (${e.type})`;
+    const it = { ...e, i, where };
+    if (e.type === 'box' || e.type === 'ellipse') {
+      for (const k of ['x', 'y', 'w', 'h']) if (typeof e[k] !== 'number') err(`${where}: "${k}" must be a number`);
+      it.shape = e.type === 'ellipse' ? 'ellipse' : 'box';
+      it.color = e.color ?? 'gray';
+      if (!COLORS[it.color]) { err(`${where}: unknown color "${it.color}" (use ${Object.keys(COLORS).join(', ')})`); it.color = 'gray'; }
+      if (e.label !== undefined) {
+        const size = e.fontSize ?? base;
+        const align = e.labelAlign ?? 'center';
+        const at = align === 'top-left' ? { x: e.x + 14, y: e.y + 8, align: 'left', valign: 'top' }
+          : align === 'top' ? { x: e.x + e.w / 2, y: e.y + 8, align: 'center', valign: 'top' }
+          : { x: e.x + e.w / 2, y: e.y + e.h / 2, align: 'center', valign: 'middle' };
+        it.text = layoutText(e.label, size, at);
+        it.text.color = INK[e.labelColor ?? (it.color === 'none' ? 'ink' : 'ink')] ?? INK.ink;
+      }
+      if (e.id) { if (shapes.has(e.id)) err(`duplicate id "${e.id}"`); shapes.set(e.id, it); }
+    } else if (e.type === 'text') {
+      it.text = layoutText(e.text ?? '', e.size ?? base, { x: e.x, y: e.y, align: e.align ?? 'left', valign: 'top' });
+      it.text.color = INK[e.color ?? 'ink'] ?? e.color;
+    } else if (e.type === 'badge') {
+      it.r = e.r ?? 12;
+      it.text = layoutText(String(e.text ?? ''), e.size ?? 14, { x: e.x, y: e.y, align: 'center', valign: 'middle' });
+      it.text.color = INK.white;
+    } else if (e.type !== 'arrow') err(`${where}: unknown type "${e.type}" (box, ellipse, text, arrow, badge)`);
+    items.push(it);
+  });
+  for (const it of items) {
+    if (it.type !== 'arrow') continue;
+    let pts;
+    if (Array.isArray(it.points) && it.points.length >= 2) {
+      pts = it.points.map(([x, y]) => ({ x, y }));
+      if (it.from && shapes.has(it.from)) pts[0] = towards(clipToBox(shapes.get(it.from), pts[1]), pts[1], 3);
+      if (it.to && shapes.has(it.to)) pts[pts.length - 1] = towards(clipToBox(shapes.get(it.to), pts[pts.length - 2]), pts[pts.length - 2], 5);
+    } else {
+      const A = shapes.get(it.from), B = shapes.get(it.to);
+      if (!A) err(`${it.where}: "from" id "${it.from}" not found`);
+      if (!B) err(`${it.where}: "to" id "${it.to}" not found`);
+      if (!A || !B) { it.skip = true; continue; }
+      pts = connect(A, B, it.fromSide, it.toSide);
+    }
+    it.pts = pts;
+    if (it.label !== undefined) {
+      const [a, b] = [pts[0], pts[1]];
+      const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const horizontal = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+      const size = it.fontSize ?? Math.round(base * 0.8);
+      it.text = horizontal
+        ? layoutText(it.label, size, { x: m.x, y: m.y - 6, align: 'center', valign: 'bottom' })
+        : layoutText(it.label, size, { x: m.x + 10, y: m.y, align: 'left', valign: 'middle' });
+      it.text.color = INK[it.labelColor ?? 'gray'] ?? it.labelColor;
+    }
+  }
+  return { W, H, items, shapes, issues, title: scene.title ?? '' };
+}
+
+export { PAD };
