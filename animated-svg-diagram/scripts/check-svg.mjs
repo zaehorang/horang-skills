@@ -88,7 +88,46 @@ for (const file of files) {
     if (t) durations.push({ d: seconds(t[0]), where: `CSS animation "${m[1].trim()}"` });
     if (!/\binfinite\b/.test(m[1])) warns.push(`CSS animation "${m[1].trim()}" is not infinite, it will stop after one run`);
   }
-  if (/@keyframes/.test(css) && !/prefers-reduced-motion/.test(css)) warns.push('CSS animations have no @media (prefers-reduced-motion: reduce) fallback');
+  // reduced motion: parse what the @media rule really hides, then check every moving element sits inside it
+  const blank = (t) => t.replace(/[^\n]/g, ' ');
+  const markup = src.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, blank).replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g, (_, a, b, c) => a + blank(b) + c);
+  const hidden = new Set();      // classes hidden under reduced motion
+  const stopped = new Set();     // classes whose CSS animation is switched off under reduced motion
+  let hasReducedRule = false;
+  for (const mq of css.matchAll(/@media[^{]*prefers-reduced-motion\s*:\s*reduce[^{]*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)) {
+    hasReducedRule = true;
+    for (const r of mq[1].matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+      const hides = /display\s*:\s*none|visibility\s*:\s*hidden/.test(r[2]);
+      const stops = /animation(?:-name)?\s*:\s*none/.test(r[2]);
+      for (const sel of r[1].split(',')) for (const c of sel.matchAll(/\.([\w-]+)/g)) { if (hides) hidden.add(c[1]); if (stops) stopped.add(c[1]); }
+    }
+  }
+  const smilTags = new Set(['animate', 'animateTransform', 'animateMotion', 'set']);
+  const stack = [];
+  const classed = [];            // {classes, hidden, line}
+  const smilOutside = [];
+  for (const m of markup.matchAll(/<(\/?)([\w:-]+)([^>]*?)(\/?)>/g)) {
+    const [, close, tag, attrs, self] = m;
+    if (close) { stack.pop(); continue; }
+    const classes = (/\sclass\s*=\s*"([^"]*)"/.exec(attrs)?.[1] ?? '').split(/\s+/).filter(Boolean);
+    const covered = classes.some((c) => hidden.has(c)) || stack.some((e) => e.covered);
+    if (smilTags.has(tag) && !covered) smilOutside.push(`${at(m.index)} <${tag}>`);
+    if (classes.length) classed.push({ classes, covered, line: at(m.index) });
+    if (!self) stack.push({ tag, covered });
+  }
+  if (/@keyframes/.test(css) && !hasReducedRule) warns.push('CSS animations have no @media (prefers-reduced-motion: reduce) fallback');
+  if (smilOutside.length || /<(animate|animateTransform|animateMotion|set)\b/.test(markup)) {
+    if (!hasReducedRule) warns.push('SMIL animations are not hidden under reduced motion: put them in a class="motion" group and add @media (prefers-reduced-motion: reduce) { .motion { display: none } }');
+    else if (!hidden.size) warns.push('the prefers-reduced-motion rule does not hide anything (use display: none on the motion class)');
+    else if (smilOutside.length) warns.push(`SMIL animations outside the class hidden by reduced motion (.${[...hidden].join(', .')}): ${smilOutside.slice(0, 6).join(', ')}${smilOutside.length > 6 ? ` and ${smilOutside.length - 6} more` : ''}`);
+  }
+  for (const m of css.matchAll(/([^{}@]+)\{[^}]*\banimation(?:-name)?\s*:\s*(?!none)[^;}]+/g)) {
+    for (const c of new Set([...m[1].matchAll(/\.([\w-]+)/g)].map((x) => x[1]))) {
+      if (hidden.has(c) || stopped.has(c)) continue;
+      const bad = classed.filter((e) => e.classes.includes(c) && !e.covered);
+      if (bad.length) warns.push(`CSS-animated class .${c} is not hidden under reduced motion (${bad.slice(0, 4).map((e) => e.line).join(', ')}): wrap it in the motion group or add it to the reduced-motion rule`);
+    }
+  }
 
   if (!animCount) warns.push('no animation found, this is a static SVG');
   if (durations.length) {
@@ -100,7 +139,7 @@ for (const file of files) {
     }
     for (const [d, n] of off) warns.push(`${n} animation(s) run on ${d}s, which does not divide the ${master}s master loop: fine for an ambient loop, wrong for anything that must stay in step`);
   }
-  for (const m of src.matchAll(/font-size="(\d*\.?\d+)"/g)) if (Number(m[1]) < 10) warns.push(`${at(m.index)}: font-size ${m[1]} is hard to read, keep text at 10 or more`);
+  for (const m of src.matchAll(/font-size="(\d*\.?\d+)"/g)) if (Number(m[1]) < 14) warns.push(`${at(m.index)}: font-size ${m[1]} is hard to read in a 680px column, keep text at 14 or more (key labels 19+)`);
   if (Buffer.byteLength(src) > 100_000) warns.push(`file is ${(Buffer.byteLength(src) / 1000).toFixed(0)} KB, keep diagrams under 100 KB`);
 
   console.log(`${errors.length ? 'FAIL' : 'OK  '} ${file} (${animCount} animations, ${errors.length} errors, ${warns.length} warnings)`);
