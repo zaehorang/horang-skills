@@ -17,7 +17,9 @@
 - 선은 rough.js와 같은 방식으로 흔든다. seed를 고정하므로 같은 장면은 언제나 같은 SVG가 된다.
 - 넘친 라벨 · 캔버스 밖 · 겹친 상자 · 상자를 뚫는 화살표 · 글리프가 없는 글자를 스크립트가 먼저 잡는다.
 
-예시: [전후 비교](examples/before-after.json) · [번호 단계](examples/numbered-flow.json)
+예시: 전후 비교 [한글](examples/before-after.json) · [English](examples/before-after-en.json), 번호 단계 [한글](examples/numbered-flow.json) · [English](examples/numbered-flow-en.json)
+
+![Before and after: people review, the pipeline runs](examples/before-after-en.svg)
 
 ![주문이 들어와 출고되기까지](examples/numbered-flow.svg)
 
@@ -39,7 +41,7 @@
 
 ## 한계
 
-- 한글이 많을수록 파일이 커진다. 예시는 100~130KB다. Excalidraw의 글꼴 subset 방식(20~40KB)보다 크다.
+- 한글이 많을수록 파일이 커진다. 한글 예시는 100~130KB, 영문 예시는 50~60KB다. Excalidraw의 글꼴 subset 방식(20~40KB)보다 크다.
 - 곡선 화살표, 손글씨 채움(빗금)은 아직 없다. 채움은 단색만 된다.
 - 움직이는 그림은 [`animated-svg-diagram`](https://github.com/zaehorang/horang-skills/pull/58)의 몫이다.
 

@@ -77,6 +77,13 @@ export function check(scene, svg) {
       const hit = a.pts.slice(1).some((p, k) => segHitsRect(a.pts[k], p, t.text.bbox));
       if (hit) warn(`${a.where}: crosses the text of ${t.where}. Move the arrow end or the text`);
     }
+    if (a.text) {
+      const [p0, p1] = a.pts;
+      const horizontal = Math.abs(p1.x - p0.x) >= Math.abs(p1.y - p0.y);
+      const seg = horizontal ? Math.abs(p1.x - p0.x) : Math.abs(p1.y - p0.y);
+      const need = horizontal ? a.text.bbox.w : a.text.bbox.h;
+      if (need > seg - 12) warn(`${a.where}: label "${a.label}" (${Math.round(need)}px) is longer than its arrow (${Math.round(seg)}px). Move the boxes apart or shorten the label`);
+    }
     const L = a.pts.slice(1).reduce((s, p, k) => s + Math.hypot(p.x - a.pts[k].x, p.y - a.pts[k].y), 0);
     if (L < 24) warn(`${a.where}: only ${Math.round(L)}px long, the arrowhead will swallow it. Leave a gap of 30px or more`);
   }

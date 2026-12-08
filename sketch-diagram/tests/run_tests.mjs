@@ -81,6 +81,7 @@ const warned = [
   ['화살표가 다른 상자를 뚫음', (s) => { s.elements.push({ type: 'arrow', from: 'client', to: 'db', fromSide: 'right', toSide: 'left' }); }, /passes through box "api"/],
   ['글자끼리 겹침', (s) => { s.elements.push({ type: 'text', x: 320, y: 152, text: '겹친 글자', size: 14, align: 'center' }); }, /text overlaps/],
   ['짧은 화살표', (s) => { el(s, 'api').x = 180; el(s, 'api').w = 270; }, /px long/],
+  ['라벨이 화살표보다 김', (s) => { s.elements[3].label = '아주 길고 긴 요청 라벨'; }, /longer than its arrow/],
   ['작은 글자', (s) => { s.elements[5].size = 10; }, /font size 10/],
 ];
 for (const [name, patch, re] of warned) {

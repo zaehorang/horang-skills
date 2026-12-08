@@ -9,7 +9,7 @@ export function getFonts() {
   // first font that has the glyph wins: Excalifont for Latin, Gaegu for Hangul and the rest
   fonts ??= [
     Object.assign(loadFont(join(FONT_DIR, 'Excalifont-Regular-latin.woff2')), { key: 'e', scale: 1, track: 1 }),
-    Object.assign(loadFont(join(FONT_DIR, 'Gaegu-Bold.ttf.gz')), { key: 'k', scale: 1.12, track: 0.9 }),
+    Object.assign(loadFont(join(FONT_DIR, 'Gaegu-Bold.ttf.gz')), { key: 'k', scale: 1.18, track: 0.87 }),
   ];
   return fonts;
 }
@@ -115,7 +115,7 @@ export function resolve(scene) {
   const err = (msg) => issues.push({ severity: 'error', msg });
   const W = scene.width, H = scene.height;
   if (!(W > 0 && H > 0)) err('scene needs positive "width" and "height"');
-  const base = scene.fontSize ?? 18;
+  const base = scene.fontSize ?? 20;
   const shapes = new Map();
   const items = [];
   (scene.elements ?? []).forEach((e, i) => {
