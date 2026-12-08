@@ -68,7 +68,7 @@ Agent 도구로 띄운다. 호출마다 `model`(`haiku`·`sonnet`·`opus`·`fabl
 |---|---|
 | `manual` (설정 파일에서는 `default`) | 읽기만 |
 | `plan` | 읽기 + (auto를 쓸 수 있으면) 분류기가 승인한 명령. 웹 조회를 묻는 것은 우리 실측이고 공식 문서엔 없다. 끝에 계획이 승인되면 편집이 풀린다 |
-| `acceptEdits` | 편집 + `mkdir/touch/rm/mv/cp/sed`. **그 외 bash는 전부 물어본다** |
+| `acceptEdits` | 편집 + `mkdir/touch/rm/rmdir/mv/cp/sed`. **그 외 bash는 전부 물어본다** |
 | `auto` | 전부. 분류기가 사람 대신 심사하고, 위험 판정일 때만 멈춘다 |
 | `dontAsk` | 읽기 + `allow` 규칙. 물어보는 대신 **거부**한다 |
 | `bypassPermissions` | 전부. 격리된 컨테이너 전용 |
@@ -94,7 +94,7 @@ bash로 파일을 쓰는 길은 남는다. 읽기 전용 역할의 프롬프트�
 
 **`bypassPermissions`는 시작할 때 정한다.** `--permission-mode bypassPermissions`로 켜거나, `--allow-dangerously-skip-permissions`로 띄워 Shift+Tab 순환에 넣어 둬야 한다. 나중에 추가할 수 없으니 `agent start` 시점에 정한다.
 
-auto 모드에서도 분류기가 기본 차단하는 것들이 있다 — force push, `git reset --hard`, `git clean -fd`, `curl | bash`, 프로덕션 배포, `terraform destroy` 류. 걸리면 pane이 `blocked`가 된다. **프롬프트를 0으로 만드는 모드는 없다.**
+auto 모드에서도 분류기가 기본 차단하는 것들이 있다 — force push, `git reset --hard`, `git clean -fd`, `curl | bash`, 프로덕션 배포, `terraform destroy` 류. 목록은 이보다 훨씬 길다 — 시크릿 외부 전송, 공개 저장소에 시크릿·개인 데이터 푸시(푸시 자체는 막지 않는다), 사람이 승인 안 한 PR 머지, 세션 밖에서 만든 커밋이나 이미 푸시한 커밋의 `--amend`, 프로덕션 feature flag 변경 등 (전체는 permission-modes 문서, 2026-12-08 확인). 걸리면 pane이 `blocked`가 된다. **프롬프트를 0으로 만드는 모드는 없다.**
 
 ## 처음 보는 폴더는 시작부터 멈춘다
 

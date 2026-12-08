@@ -39,7 +39,7 @@ diff -q <(herdr --skill) ~/.agents/skills/herdr/SKILL.md || echo "훅이 안 돌
 diff ~/.agents/skills/herdr/SKILL.md.bak.$(ls ~/.agents/skills/herdr/ | grep -o 'bak\.[0-9]*' | sort | tail -1 | cut -d. -f2) ~/.agents/skills/herdr/SKILL.md
 ```
 
-diff에서 볼 것: `--no-focus`·`--cwd` 미상속 규칙, `blocked` UI에 에이전트가 답하면 안 된다는 규칙, agent 상태 어휘(`idle`/`working`/`blocked`/`done`/`unknown`), `agent prompt --wait`의 대기 의미, 읽기 `--source` 종류. 바뀌었으면 SKILL.md 3·4절과 이 파일의 2번 명령을 맞춘다. 2026-10-04 갱신분은 `machine` 명령만 바뀌어 이 스킬과 무관했다.
+diff에서 볼 것: `--no-focus`·`--cwd` 미상속 규칙, `blocked` UI에 에이전트가 답하면 안 된다는 규칙, agent 상태 어휘(`idle`/`working`/`blocked`/`done`/`unknown`), `agent prompt --wait`의 대기 의미, 읽기 `--source` 종류. 바뀌었으면 SKILL.md 3·4절과 이 파일의 2번 명령을 맞춘다. 2026-10-04 갱신분은 `machine` 명령만 바뀌어 이 스킬과 무관했다. 2026-11-11 확인분에는 "`idle`/`done`이어도 낯선 승인 창을 인식했다는 보장은 없다"는 단서가 생겼다 — `--wait`가 `idle`로 돌아와도 결과가 비어 있거나 이상하면 `agent read`로 화면을 보고 승인 창이 떠 있는지 확인한다.
 
 **공식 문서와 릴리스 노트.** 로컬 도움말은 "지금 깔린 버전"만 말한다. 더 새 버전이 있는지, 그 버전이 claude·codex 감지나 `blocked` 판정을 바꿨는지는 릴리스 노트에만 적힌다.
 
