@@ -5,7 +5,7 @@
   "seed": 3,
   "elements": [
     {"type": "text", "x": 30, "y": 16, "text": "Before", "size": 24},
-    {"type": "box", "id": "dev1", "x": 30, "y": 96, "w": 140, "h": 60, "label": "개발자"},
+    {"type": "box", "id": "dev1", "x": 30, "y": 96, "w": 130, "h": 60, "label": "개발자"},
     {"type": "box", "id": "ops1", "x": 220, "y": 52, "w": 360, "h": 150, "label": "운영 담당자", "labelAlign": "top-left"},
     {"type": "text", "x": 564, "y": 62, "text": "서버 권한을 늘 가짐", "size": 15, "color": "red", "align": "right"},
     {"type": "box", "id": "review1", "x": 240, "y": 96, "w": 320, "h": 40, "label": "검토: 변경 내용 확인", "color": "white"},
@@ -16,7 +16,7 @@
     {"type": "arrow", "points": [[410, 190], [610, 284]], "dashed": true, "color": "blue"},
     {"type": "text", "x": 520, "y": 208, "text": "실행만 시스템으로 옮긴다", "size": 16, "color": "blue"},
     {"type": "text", "x": 30, "y": 246, "text": "After", "size": 24},
-    {"type": "box", "id": "dev2", "x": 30, "y": 328, "w": 140, "h": 60, "label": "개발자"},
+    {"type": "box", "id": "dev2", "x": 30, "y": 328, "w": 130, "h": 60, "label": "개발자"},
     {"type": "box", "id": "ops2", "x": 220, "y": 290, "w": 210, "h": 140, "label": "운영 담당자", "labelAlign": "top-left"},
     {"type": "box", "id": "review2", "x": 240, "y": 334, "w": 170, "h": 40, "label": "검토", "color": "white"},
     {"type": "text", "x": 240, "y": 396, "text": "서버 권한 회수", "size": 16, "color": "gray"},

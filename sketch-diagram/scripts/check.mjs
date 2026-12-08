@@ -44,6 +44,7 @@ export function check(scene, svg) {
     if (it.shape && it.text) {
       const room = it.shape === 'ellipse' ? { x: it.x + it.w * 0.15, y: it.y + it.h * 0.15, w: it.w * 0.7, h: it.h * 0.7 } : shrink(it, 6);
       if (!inside(it.text.bbox, room)) err(`${it.where}: label "${it.label}" (${Math.round(it.text.bbox.w)}x${Math.round(it.text.bbox.h)}) does not fit in ${Math.round(room.w)}x${Math.round(room.h)}. Widen the box, shorten the label, or break it with \\n`);
+      else if (it.shape === 'box' && it.labelAlign !== 'top-left' && it.text.bbox.w + 24 > it.w && it.text.lines.length) warn(`${it.where}: label "${it.label}" leaves only ${Math.round((it.w - it.text.bbox.w) / 2)}px side padding (keep 16, minimum 12). Widen the box or shorten the label`);
       for (const child of shapes) if (contains(it, child) && overlaps(it.text.bbox, child)) err(`${it.where}: its label overlaps ${child.where} inside it. Move the child down or use labelAlign "top-left"`);
     }
   }
@@ -82,7 +83,7 @@ export function check(scene, svg) {
       const horizontal = Math.abs(p1.x - p0.x) >= Math.abs(p1.y - p0.y);
       const seg = horizontal ? Math.abs(p1.x - p0.x) : Math.abs(p1.y - p0.y);
       const need = horizontal ? a.text.bbox.w : a.text.bbox.h;
-      if (need > seg - 12) warn(`${a.where}: label "${a.label}" (${Math.round(need)}px) is longer than its arrow (${Math.round(seg)}px). Move the boxes apart or shorten the label`);
+      if (need > seg - 20) warn(`${a.where}: label "${a.label}" (${Math.round(need)}px) is longer than its arrow (${Math.round(seg)}px). Move the boxes apart or shorten the label`);
     }
     const L = a.pts.slice(1).reduce((s, p, k) => s + Math.hypot(p.x - a.pts[k].x, p.y - a.pts[k].y), 0);
     if (L < 24) warn(`${a.where}: only ${Math.round(L)}px long, the arrowhead will swallow it. Leave a gap of 30px or more`);

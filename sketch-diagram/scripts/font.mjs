@@ -101,6 +101,21 @@ class Font {
     }
     return out;
   }
+  // ink extent of a codepoint in em units, origin at baseline, y up: {x0,x1,y0,y1} or null (blank glyph)
+  ink(cp) {
+    const g = this.cmap.get(cp);
+    if (g === undefined) return null;
+    this.inkCache ??= new Map();
+    if (!this.inkCache.has(g)) {
+      let r = null;
+      for (const c of this.contours(g)) for (const p of c) {
+        const x = p.x / this.upm, y = p.y / this.upm;
+        r = r ? { x0: Math.min(r.x0, x), x1: Math.max(r.x1, x), y0: Math.min(r.y0, y), y1: Math.max(r.y1, y) } : { x0: x, x1: x, y0: y, y1: y };
+      }
+      this.inkCache.set(g, r);
+    }
+    return this.inkCache.get(g);
+  }
   // outline of a codepoint at 1px = 1/100 em, origin at baseline, y down
   path(cp) {
     const g = this.cmap.get(cp);

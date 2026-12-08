@@ -12,19 +12,22 @@ function rng(seed) {
 }
 const n = (v) => +v.toFixed(1);
 
-// rough.js-style line: one cubic with a bowed middle and jittered ends
-function strokeLine(R, x1, y1, x2, y2, rough, overlay, pinEnd = false, pinStart = false) {
+// rough.js-style line: one cubic with a bowed middle and jittered ends. Returns the 8 numbers of "M x y C ..."
+function strokeLine(R, x1, y1, x2, y2, rough, pinEnd = false, pinStart = false) {
   const len = Math.hypot(x2 - x1, y2 - y1);
   const gain = len < 200 ? 1 : len > 500 ? 0.4 : -0.0016668 * len + 1.233334;
   const off = (v) => rough * gain * (R() * 2 * v - v);
   let o = 2;
   if (o * o * 100 > len * len) o = len / 10;
-  const j = overlay ? o / 2 : o;
+  const j = o;
   const dv = 0.2 + R() * 0.2;
   const mx = off((o * (y2 - y1)) / 200), my = off((o * (x1 - x2)) / 200);
   const e = (v) => (pinEnd ? 0 : off(v)), b = (v) => (pinStart ? 0 : off(v)); // pin: 화살촉 꼭짓점은 흔들지 않는다
-  return `M${n(x1 + b(j))} ${n(y1 + b(j))}C${n(mx + x1 + (x2 - x1) * dv + off(j))} ${n(my + y1 + (y2 - y1) * dv + off(j))} ${n(mx + x1 + 2 * (x2 - x1) * dv + off(j))} ${n(my + y1 + 2 * (y2 - y1) * dv + off(j))} ${n(x2 + e(j))} ${n(y2 + e(j))}`;
+  return [x1 + b(j), y1 + b(j), mx + x1 + (x2 - x1) * dv + off(j), my + y1 + (y2 - y1) * dv + off(j), mx + x1 + 2 * (x2 - x1) * dv + off(j), my + y1 + 2 * (y2 - y1) * dv + off(j), x2 + e(j), y2 + e(j)];
 }
+const fmtCubic = (c) => `M${n(c[0])} ${n(c[1])}C${n(c[2])} ${n(c[3])} ${n(c[4])} ${n(c[5])} ${n(c[6])} ${n(c[7])}`;
+// 덧획: 주 획과 시작·끝점이 같고 제어점만 살짝 달라서 두 선이 한 몸통처럼 보인다 (중심선 차이 0.4px 안쪽)
+const overlayCubic = (R, c) => c.map((v, i) => (i === 0 || i === 1 || i === 6 || i === 7 ? v : v + (R() - 0.5)));
 
 // closed curve through points (Catmull-Rom -> cubic)
 function smooth(pts, closed = true) {
@@ -88,8 +91,9 @@ function arrowPath(R, pts, head, dashed) {
   for (let i = 0; i < pts.length - 1; i++) {
     const [a, b] = [pts[i], pts[i + 1]];
     const pinEnd = head !== 'none' && i === last, pinStart = both && i === 0;
-    d += strokeLine(R, a.x, a.y, b.x, b.y, dashed ? 0.6 : 1, false, pinEnd, pinStart);
-    if (!dashed) d2 += strokeLine(R, a.x, a.y, b.x, b.y, 1, true, pinEnd, pinStart);
+    const main = strokeLine(R, a.x, a.y, b.x, b.y, dashed ? 0.6 : 1, pinEnd, pinStart);
+    d += fmtCubic(main);
+    if (!dashed) d2 += fmtCubic(overlayCubic(R, main));
   }
   const heads = [];
   if (head !== 'none') heads.push([pts[pts.length - 2], pts[pts.length - 1]]);

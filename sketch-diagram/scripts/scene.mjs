@@ -64,7 +64,15 @@ export function layoutText(text, size, { x, y, align = 'left', valign = 'top' })
     return { ...l, left, baseline: top + i * lh + lh / 2 + size * 0.33 };
   });
   const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-  return { lines: placed, bbox: { x: left, y: top, w, h }, size, missing: lines.flatMap((l) => l.missing) };
+  // 실제 글자 윤곽이 닿는 범위(ink). 내림 글자(y, g)와 한글 받침까지 포함한다
+  let ink = null;
+  for (const l of placed) for (const g of l.glyphs) {
+    const k = g.font?.ink(g.cp);
+    if (!k) continue;
+    const b = { x0: l.left + g.x + k.x0 * g.size, x1: l.left + g.x + k.x1 * g.size, y0: l.baseline - k.y1 * g.size, y1: l.baseline - k.y0 * g.size };
+    ink = ink ? { x0: Math.min(ink.x0, b.x0), x1: Math.max(ink.x1, b.x1), y0: Math.min(ink.y0, b.y0), y1: Math.max(ink.y1, b.y1) } : b;
+  }
+  return { lines: placed, bbox: { x: left, y: top, w, h }, ink, size, missing: lines.flatMap((l) => l.missing) };
 }
 
 const center = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -177,10 +185,15 @@ export function resolve(scene) {
       const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const horizontal = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
       const size = it.fontSize ?? Math.round(base * 0.8);
-      it.text = horizontal
-        // 글자 아랫선(baseline)이 선 중심에서 7px 위에 오도록 상자 아래를 맞춘다
-        ? layoutText(it.label, size, { x: m.x, y: m.y - 7 + size * (LINE_HEIGHT / 2 - 0.33), align: 'center', valign: 'bottom' })
-        : layoutText(it.label, size, { x: m.x + 10, y: m.y, align: 'left', valign: 'middle' });
+      // 글자 윤곽의 가장 낮은 점(내림 글자 포함)이 선 중심에서 7px 위, 세로선은 가장 왼쪽 점이 선에서 7px 오른쪽
+      const GAP = 7;
+      if (horizontal) {
+        const t0 = layoutText(it.label, size, { x: m.x, y: m.y - GAP, align: 'center', valign: 'bottom' });
+        it.text = t0.ink ? layoutText(it.label, size, { x: m.x, y: m.y - GAP + (m.y - GAP - t0.ink.y1), align: 'center', valign: 'bottom' }) : t0;
+      } else {
+        const t0 = layoutText(it.label, size, { x: m.x + GAP, y: m.y, align: 'left', valign: 'middle' });
+        it.text = t0.ink ? layoutText(it.label, size, { x: m.x + GAP + (m.x + GAP - t0.ink.x0), y: m.y, align: 'left', valign: 'middle' }) : t0;
+      }
       it.text.color = INK[it.labelColor ?? 'gray'] ?? it.labelColor;
     }
   }

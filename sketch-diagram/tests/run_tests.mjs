@@ -83,6 +83,7 @@ const warned = [
   ['글자끼리 겹침', (s) => { s.elements.push({ type: 'text', x: 320, y: 152, text: '겹친 글자', size: 14, align: 'center' }); }, /text overlaps/],
   ['짧은 화살표', (s) => { el(s, 'api').x = 180; el(s, 'api').w = 270; }, /px long/],
   ['라벨이 화살표보다 김', (s) => { s.elements[3].label = '아주 길고 긴 요청 라벨'; }, /longer than its arrow/],
+  ['상자 라벨 좌우 여백이 12px 미만', (s) => { el(s, 'api').label = 'API 서버 요청 처리'; el(s, 'api').w = 186; el(s, 'api').x = 227; }, /side padding/],
   ['작은 글자', (s) => { s.elements[5].size = 10; }, /font size 10/],
 ];
 for (const [name, patch, re] of warned) {
@@ -125,4 +126,45 @@ test('컨테이너 안 상자는 기본 크기 -2, 컨테이너 라벨은 기본
   assert.equal(it('kid').strokeColor, '#2f9e44'); // 컨테이너 테두리색을 따른다
   assert.equal(it('api').text.size, 20);
   assert.equal(it('api').radius, 12);
+});
+
+test('가로 화살표 라벨은 내림 글자까지 포함한 윤곽 아래가 선 중심에서 6~8px 위, 세로는 왼쪽 윤곽이 6~8px 오른쪽', () => {
+  const S = resolve(scene((s) => {
+    s.height = 400;
+    s.elements.push({ type: 'box', id: 'a', x: 20, y: 220, w: 100, h: 40 }, { type: 'box', id: 'b', x: 260, y: 220, w: 100, h: 40 },
+      { type: 'box', id: 'c', x: 20, y: 330, w: 100, h: 40 },
+      { type: 'arrow', from: 'a', to: 'b', label: 'runs directly' }, { type: 'arrow', from: 'a', to: 'b', label: '직접 실행' }, { type: 'arrow', from: 'a', to: 'c', label: 'gypq' });
+  }));
+  const arrows = S.items.filter((i) => i.type === 'arrow' && i.text && i.label !== 'PR' && ['runs directly', '직접 실행', 'gypq'].includes(i.label));
+  assert.equal(arrows.length, 3);
+  for (const a of arrows) {
+    const my = (a.pts[0].y + a.pts[1].y) / 2, mx = (a.pts[0].x + a.pts[1].x) / 2;
+    if (Math.abs(a.pts[1].x - a.pts[0].x) >= Math.abs(a.pts[1].y - a.pts[0].y)) {
+      const gap = my - a.text.ink.y1;
+      assert.ok(gap >= 6.5 && gap <= 7.5, `${a.label}: ${gap}`);
+    } else {
+      const gap = a.text.ink.x0 - mx;
+      assert.ok(gap >= 6.5 && gap <= 7.5, `${a.label}: ${gap}`);
+    }
+  }
+});
+
+test('화살표 몸통: 주 획과 덧획이 시작·끝점을 공유하고 중심선이 0.8px 안에 있다', () => {
+  const pts = (d) => d.match(/-?\d+(\.\d+)?/g).map(Number);
+  const cub = (c, t) => { const u = 1 - t; return [0, 1].map((k) => u ** 3 * c[k] + 3 * u * u * t * c[2 + k] + 3 * u * t * t * c[4 + k] + t ** 3 * c[6 + k]); };
+  for (const f of ['before-after', 'numbered-flow-en']) {
+    const { svg } = render(JSON.parse(readFileSync(join(ROOT, 'examples', f + '.json'), 'utf8')));
+    const paths = [...svg.matchAll(/<path d="(M[^"]*)" fill="none" stroke="#1e1e1e" stroke-width="([\d.]+)" stroke-linecap="round"\/>/g)];
+    let checked = 0;
+    for (let i = 0; i < paths.length - 1; i++) {
+      const [a, b] = [paths[i], paths[i + 1]];
+      if (!/^M[\d. -]+C[\d. -]+$/.test(a[1]) || !/^M[\d. -]+C[\d. -]+$/.test(b[1]) || +a[2] !== 1.6 || +b[2] !== 0.8) continue;
+      const [ca, cb] = [pts(a[1]), pts(b[1])];
+      if (ca.length !== 8 || cb.length !== 8) continue;
+      checked++;
+      assert.deepEqual([ca[0], ca[1], ca[6], ca[7]], [cb[0], cb[1], cb[6], cb[7]]);
+      for (let t = 0; t <= 1; t += 0.1) { const [p, q] = [cub(ca, t), cub(cb, t)]; assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.8, `${f} t=${t}`); }
+    }
+    assert.ok(checked >= 3, `${f}: ${checked}`);
+  }
 });
