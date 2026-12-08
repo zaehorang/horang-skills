@@ -1,0 +1,30 @@
+{
+  "title": "배포 전후 비교: 검토는 사람이, 실행은 파이프라인이 맡는다",
+  "width": 870,
+  "height": 450,
+  "seed": 3,
+  "elements": [
+    {"type": "text", "x": 30, "y": 16, "text": "Before", "size": 24},
+    {"type": "box", "id": "dev1", "x": 30, "y": 96, "w": 130, "h": 60, "label": "개발자"},
+    {"type": "box", "id": "ops1", "x": 220, "y": 52, "w": 360, "h": 150, "label": "운영 담당자", "labelAlign": "top-left"},
+    {"type": "text", "x": 564, "y": 62, "text": "서버 권한을 늘 가짐", "size": 15, "color": "red", "align": "right"},
+    {"type": "box", "id": "review1", "x": 240, "y": 96, "w": 320, "h": 40, "label": "검토: 변경 내용 확인", "color": "white"},
+    {"type": "box", "id": "run1", "x": 240, "y": 146, "w": 320, "h": 42, "label": "실행: 서버에서 직접 명령 입력", "color": "yellow"},
+    {"type": "box", "id": "prod1", "x": 730, "y": 96, "w": 120, "h": 60, "label": "운영 서버"},
+    {"type": "arrow", "from": "dev1", "to": "ops1", "label": "PR"},
+    {"type": "arrow", "from": "ops1", "to": "prod1", "label": "직접 실행"},
+    {"type": "arrow", "points": [[410, 190], [610, 284]], "dashed": true, "color": "blue"},
+    {"type": "text", "x": 520, "y": 208, "text": "실행만 시스템으로 옮긴다", "size": 16, "color": "blue"},
+    {"type": "text", "x": 30, "y": 246, "text": "After", "size": 24},
+    {"type": "box", "id": "dev2", "x": 30, "y": 328, "w": 130, "h": 60, "label": "개발자"},
+    {"type": "box", "id": "ops2", "x": 220, "y": 290, "w": 210, "h": 140, "label": "운영 담당자", "labelAlign": "top-left"},
+    {"type": "box", "id": "review2", "x": 240, "y": 334, "w": 170, "h": 40, "label": "검토", "color": "white"},
+    {"type": "text", "x": 240, "y": 396, "text": "서버 권한 회수", "size": 16, "color": "gray"},
+    {"type": "box", "id": "pipe", "x": 515, "y": 290, "w": 170, "h": 140, "label": "파이프라인", "labelAlign": "top-left", "color": "green"},
+    {"type": "box", "id": "run2", "x": 535, "y": 334, "w": 130, "h": 78, "label": "실행\n머지된 것만", "color": "white"},
+    {"type": "box", "id": "prod2", "x": 730, "y": 328, "w": 120, "h": 60, "label": "운영 서버"},
+    {"type": "arrow", "from": "dev2", "to": "ops2", "label": "PR"},
+    {"type": "arrow", "from": "ops2", "to": "pipe", "label": "머지"},
+    {"type": "arrow", "from": "pipe", "to": "prod2"}
+  ]
+}

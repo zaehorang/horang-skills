@@ -1,0 +1,30 @@
+{
+  "title": "Before and after: people review, the pipeline runs",
+  "width": 870,
+  "height": 450,
+  "seed": 3,
+  "elements": [
+    {"type": "text", "x": 30, "y": 16, "text": "Before", "size": 24},
+    {"type": "box", "id": "dev1", "x": 30, "y": 96, "w": 130, "h": 60, "label": "Developer"},
+    {"type": "box", "id": "ops1", "x": 220, "y": 52, "w": 360, "h": 150, "label": "Ops engineer", "labelAlign": "top-left"},
+    {"type": "text", "x": 564, "y": 62, "text": "always holds server access", "size": 15, "color": "red", "align": "right"},
+    {"type": "box", "id": "review1", "x": 240, "y": 96, "w": 320, "h": 40, "label": "Review: check the change", "color": "white"},
+    {"type": "box", "id": "run1", "x": 240, "y": 146, "w": 320, "h": 42, "label": "Run: enter server commands", "color": "yellow"},
+    {"type": "box", "id": "prod1", "x": 730, "y": 96, "w": 120, "h": 60, "label": "Prod DB"},
+    {"type": "arrow", "from": "dev1", "to": "ops1", "label": "PR"},
+    {"type": "arrow", "from": "ops1", "to": "prod1", "label": "runs directly"},
+    {"type": "arrow", "points": [[410, 190], [610, 284]], "dashed": true, "color": "blue"},
+    {"type": "text", "x": 520, "y": 208, "text": "only running moves to the system", "size": 16, "color": "blue"},
+    {"type": "text", "x": 30, "y": 246, "text": "After", "size": 24},
+    {"type": "box", "id": "dev2", "x": 30, "y": 328, "w": 130, "h": 60, "label": "Developer"},
+    {"type": "box", "id": "ops2", "x": 220, "y": 290, "w": 210, "h": 140, "label": "Ops engineer", "labelAlign": "top-left"},
+    {"type": "box", "id": "review2", "x": 240, "y": 334, "w": 170, "h": 40, "label": "Review", "color": "white"},
+    {"type": "text", "x": 240, "y": 396, "text": "server access revoked", "size": 16, "color": "gray"},
+    {"type": "box", "id": "pipe", "x": 515, "y": 290, "w": 170, "h": 140, "label": "Pipeline", "labelAlign": "top-left", "color": "green"},
+    {"type": "box", "id": "run2", "x": 535, "y": 334, "w": 130, "h": 78, "label": "Run\nmerged only", "color": "white"},
+    {"type": "box", "id": "prod2", "x": 730, "y": 328, "w": 120, "h": 60, "label": "Prod DB"},
+    {"type": "arrow", "from": "dev2", "to": "ops2", "label": "PR"},
+    {"type": "arrow", "from": "ops2", "to": "pipe", "label": "merge"},
+    {"type": "arrow", "from": "pipe", "to": "prod2"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "title": "요청은 API를 거쳐 DB에 저장된다",
+  "width": 640,
+  "height": 200,
+  "seed": 1,
+  "elements": [
+    { "type": "box", "id": "client", "x": 30, "y": 70, "w": 140, "h": 60, "label": "Client" },
+    { "type": "box", "id": "api", "x": 250, "y": 70, "w": 140, "h": 60, "label": "API 서버", "color": "green" },
+    { "type": "box", "id": "db", "x": 470, "y": 70, "w": 140, "h": 60, "label": "DB" },
+    { "type": "arrow", "from": "client", "to": "api", "label": "요청" },
+    { "type": "arrow", "from": "api", "to": "db", "label": "저장" },
+    { "type": "text", "x": 320, "y": 150, "text": "바뀐 부분만 초록", "size": 14, "color": "gray", "align": "center" }
+  ]
+}
