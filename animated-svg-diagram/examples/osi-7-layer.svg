@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 470" width="920" height="470" font-family="Pretendard, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif" font-size="14">
+  <!-- master loop 9s = 15 ticks x 0.6s. tick 0-6 sender L7->L1, tick 7 wire, tick 8-14 receiver L1->L7 -->
+  <rect width="920" height="470" fill="#fff"/>
+  <text x="20" y="30" font-size="15" font-weight="700" fill="#111827">OSI 7계층 — 보낼 때는 층마다 헤더가 붙고, 받을 때는 거꾸로 떼어진다</text>
+  <text x="900" y="30" text-anchor="end" font-size="12" fill="#6B7280">데모용으로 느리게 재생</text>
+
+  <g font-size="13" font-weight="700" text-anchor="middle">
+    <text x="120" y="66" fill="#111827">보내는 쪽 ↓ 헤더를 붙임</text>
+    <text x="463" y="66" font-size="12" font-weight="400" fill="#6B7280">층마다 주고받는 데이터 단위</text>
+    <text x="800" y="66" fill="#111827">받는 쪽 ↑ 헤더를 뗌</text>
+  </g>
+
+  <!-- static: two stacks and the PDU at each layer -->
+  <g>
+    <rect x="20" y="80" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="34" y="104" font-weight="600" fill="#111827">7  응용</text>
+    <text x="208" y="104" text-anchor="end" font-size="12" fill="#4B5563">HTTP · DNS</text>
+    <rect x="20" y="124" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="34" y="148" font-weight="600" fill="#111827">6  표현</text>
+    <text x="208" y="148" text-anchor="end" font-size="12" fill="#4B5563">인코딩 · 암호화</text>
+    <rect x="20" y="168" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="34" y="192" font-weight="600" fill="#111827">5  세션</text>
+    <text x="208" y="192" text-anchor="end" font-size="12" fill="#4B5563">연결 유지</text>
+    <rect x="20" y="212" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="34" y="236" font-weight="600" fill="#111827">4  전송</text>
+    <text x="208" y="236" text-anchor="end" font-size="12" fill="#4B5563">TCP · UDP</text>
+    <rect x="20" y="256" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="34" y="280" font-weight="600" fill="#111827">3  네트워크</text>
+    <text x="208" y="280" text-anchor="end" font-size="12" fill="#4B5563">IP · 라우터</text>
+    <rect x="20" y="300" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="34" y="324" font-weight="600" fill="#111827">2  데이터링크</text>
+    <text x="208" y="324" text-anchor="end" font-size="12" fill="#4B5563">이더넷 · 스위치</text>
+    <rect x="20" y="344" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="34" y="368" font-weight="600" fill="#111827">1  물리</text>
+    <text x="208" y="368" text-anchor="end" font-size="12" fill="#4B5563">케이블 · Wi-Fi</text>
+  </g>
+  <g>
+    <rect x="700" y="80" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="714" y="104" font-weight="600" fill="#111827">7  응용</text>
+    <text x="888" y="104" text-anchor="end" font-size="12" fill="#4B5563">HTTP · DNS</text>
+    <rect x="700" y="124" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="714" y="148" font-weight="600" fill="#111827">6  표현</text>
+    <text x="888" y="148" text-anchor="end" font-size="12" fill="#4B5563">인코딩 · 암호화</text>
+    <rect x="700" y="168" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="714" y="192" font-weight="600" fill="#111827">5  세션</text>
+    <text x="888" y="192" text-anchor="end" font-size="12" fill="#4B5563">연결 유지</text>
+    <rect x="700" y="212" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="714" y="236" font-weight="600" fill="#111827">4  전송</text>
+    <text x="888" y="236" text-anchor="end" font-size="12" fill="#4B5563">TCP · UDP</text>
+    <rect x="700" y="256" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="714" y="280" font-weight="600" fill="#111827">3  네트워크</text>
+    <text x="888" y="280" text-anchor="end" font-size="12" fill="#4B5563">IP · 라우터</text>
+    <rect x="700" y="300" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="714" y="324" font-weight="600" fill="#111827">2  데이터링크</text>
+    <text x="888" y="324" text-anchor="end" font-size="12" fill="#4B5563">이더넷 · 스위치</text>
+    <rect x="700" y="344" width="200" height="38" rx="8" fill="#F3F4F6" stroke="#374151" stroke-width="1.5"/>
+    <text x="714" y="368" font-weight="600" fill="#111827">1  물리</text>
+    <text x="888" y="368" text-anchor="end" font-size="12" fill="#4B5563">케이블 · Wi-Fi</text>
+  </g>
+  <g>
+    <rect x="480" y="86" width="90" height="26" rx="5" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/><text x="525" y="103" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">데이터</text>
+    <text x="630" y="103" font-size="12" fill="#6B7280">데이터</text>
+    <rect x="480" y="130" width="90" height="26" rx="5" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/><text x="525" y="147" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">데이터</text>
+    <text x="630" y="147" font-size="12" fill="#6B7280">데이터</text>
+    <rect x="480" y="174" width="90" height="26" rx="5" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/><text x="525" y="191" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">데이터</text>
+    <text x="630" y="191" font-size="12" fill="#6B7280">데이터</text>
+    <rect x="480" y="218" width="90" height="26" rx="5" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/><text x="525" y="235" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">데이터</text>
+    <rect x="424" y="218" width="56" height="26" rx="5" fill="#DDD6FE" stroke="#8B5CF6" stroke-width="1.2"/><text x="452" y="235" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">TCP</text>
+    <text x="630" y="235" font-size="12" fill="#6B7280">세그먼트</text>
+    <rect x="480" y="262" width="90" height="26" rx="5" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/><text x="525" y="279" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">데이터</text>
+    <rect x="424" y="262" width="56" height="26" rx="5" fill="#DDD6FE" stroke="#8B5CF6" stroke-width="1.2"/><text x="452" y="279" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">TCP</text>
+    <rect x="368" y="262" width="56" height="26" rx="5" fill="#FBCFE8" stroke="#EC4899" stroke-width="1.2"/><text x="396" y="279" text-anchor="middle" font-size="12" font-weight="600" fill="#9D174D">IP</text>
+    <text x="630" y="279" font-size="12" fill="#6B7280">패킷</text>
+    <rect x="480" y="306" width="90" height="26" rx="5" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/><text x="525" y="323" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">데이터</text>
+    <rect x="424" y="306" width="56" height="26" rx="5" fill="#DDD6FE" stroke="#8B5CF6" stroke-width="1.2"/><text x="452" y="323" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">TCP</text>
+    <rect x="368" y="306" width="56" height="26" rx="5" fill="#FBCFE8" stroke="#EC4899" stroke-width="1.2"/><text x="396" y="323" text-anchor="middle" font-size="12" font-weight="600" fill="#9D174D">IP</text>
+    <rect x="312" y="306" width="56" height="26" rx="5" fill="#E5E7EB" stroke="#6B7280" stroke-width="1.2"/><text x="340" y="323" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">MAC</text>
+    <rect x="570" y="306" width="44" height="26" rx="5" fill="#E5E7EB" stroke="#6B7280" stroke-width="1.2"/><text x="592" y="323" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">FCS</text>
+    <text x="630" y="323" font-size="12" fill="#6B7280">프레임</text>
+    <rect x="312" y="350" width="302" height="26" rx="5" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.2"/><text x="463" y="367" text-anchor="middle" font-size="12" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">1 0 1 1 0 0 1 0 0 1 1 1 0 1 0 0 1 …</text>
+    <text x="630" y="367" font-size="12" fill="#6B7280">비트</text>
+  </g>
+
+  <!-- static: medium between the two physical layers -->
+  <path d="M120 382 V404 H800 V382" fill="none" stroke="#4B5563" stroke-width="1.5"/>
+  <text x="460" y="422" text-anchor="middle" font-size="12" fill="#6B7280">전송 매체 (구리선 · 광섬유 · 전파)</text>
+
+  <!-- overlay: where the data is now -->
+  <rect x="20" y="80" width="200" height="38" rx="8" fill="none" stroke="#1D4ED8" stroke-width="3" opacity="1">
+    <animate attributeName="y" values="80;124;168;212;256;300;344;344;344;344;344;344;344;344;344" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;1;1;1;1;1;1;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="700" y="80" width="200" height="38" rx="8" fill="none" stroke="#1D4ED8" stroke-width="3" opacity="0">
+    <animate attributeName="y" values="344;344;344;344;344;344;344;344;344;300;256;212;168;124;80" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;1;1;1;1;1;1;1" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="302" y="82" width="384" height="34" rx="8" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="5 4">
+    <animate attributeName="y" values="82;126;170;214;258;302;346;346;346;302;258;214;170;126;82" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/>
+  </rect>
+  <!-- overlay: bits crossing the medium during tick 7 -->
+  <circle cx="120" cy="404" r="6" fill="#3B82F6" opacity="0">
+    <animateTransform attributeName="transform" type="translate" values="0,0;0,0;680,0;680,0" keyTimes="0;0.4667;0.5333;1" calcMode="spline" keySplines="0 0 1 1;0.4 0 0.2 1;0 0 1 1" dur="9s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.4667;0.5333" calcMode="discrete" dur="9s" repeatCount="indefinite"/>
+  </circle>
+  <!-- overlay: caption for the current step -->
+  <g text-anchor="middle" font-size="13" font-weight="600" fill="#1D4ED8">
+    <text x="460" y="452">보내는 쪽 7 응용 — 앱이 보낼 데이터를 만든다 (예: HTTP 요청)<animate attributeName="opacity" values="1;0;0;0;0;0;0;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">보내는 쪽 6 표현 — 형식을 맞추고 필요하면 암호화한다<animate attributeName="opacity" values="0;1;0;0;0;0;0;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">보내는 쪽 5 세션 — 어느 연결로 보낼지 정한다<animate attributeName="opacity" values="0;0;1;0;0;0;0;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">보내는 쪽 4 전송 — TCP 헤더(포트 · 순서 번호)를 붙인다 → 세그먼트<animate attributeName="opacity" values="0;0;0;1;0;0;0;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">보내는 쪽 3 네트워크 — IP 헤더(출발 · 도착 주소)를 붙인다 → 패킷<animate attributeName="opacity" values="0;0;0;0;1;0;0;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">보내는 쪽 2 데이터링크 — MAC 헤더와 FCS(오류 검사값)를 붙인다 → 프레임<animate attributeName="opacity" values="0;0;0;0;0;1;0;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">보내는 쪽 1 물리 — 프레임을 전기 · 빛 · 전파 신호로 바꾼다 → 비트<animate attributeName="opacity" values="0;0;0;0;0;0;1;0;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">전송 매체 — 비트가 받는 쪽으로 건너간다<animate attributeName="opacity" values="0;0;0;0;0;0;0;1;0;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">받는 쪽 1 물리 — 신호를 다시 비트로 읽는다<animate attributeName="opacity" values="0;0;0;0;0;0;0;0;1;0;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">받는 쪽 2 데이터링크 — 내 MAC 주소인지, FCS로 손상됐는지 보고 뗀다<animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;1;0;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">받는 쪽 3 네트워크 — 내 IP 주소인지 확인하고 IP 헤더를 뗀다<animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;0;1;0;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">받는 쪽 4 전송 — 포트로 받을 앱을 찾고 순서를 맞춘 뒤 TCP 헤더를 뗀다<animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;0;0;1;0;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">받는 쪽 5 세션 — 같은 연결의 데이터끼리 이어 붙인다<animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;0;0;0;1;0;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">받는 쪽 6 표현 — 복호화하고 원래 형식으로 되돌린다<animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;0;0;0;0;1;0" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+    <text x="460" y="452" opacity="0">받는 쪽 7 응용 — 앱이 보낸 쪽과 똑같은 데이터를 받는다<animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;0;0;0;0;0;1" keyTimes="0.0000;0.0667;0.1333;0.2000;0.2667;0.3333;0.4000;0.4667;0.5333;0.6000;0.6667;0.7333;0.8000;0.8667;0.9333" calcMode="discrete" dur="9s" repeatCount="indefinite"/></text>
+  </g>
+</svg>
