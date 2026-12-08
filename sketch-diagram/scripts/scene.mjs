@@ -9,7 +9,7 @@ export function getFonts() {
   // first font that has the glyph wins: Excalifont for Latin, Gaegu for Hangul and the rest
   fonts ??= [
     Object.assign(loadFont(join(FONT_DIR, 'Excalifont-Regular-latin.woff2')), { key: 'e', scale: 1, track: 1 }),
-    Object.assign(loadFont(join(FONT_DIR, 'Gaegu-Bold.ttf.gz')), { key: 'k', scale: 1.18, track: 0.87 }),
+    Object.assign(loadFont(join(FONT_DIR, 'Gaegu-Bold.ttf.gz')), { key: 'k', scale: 1.18, track: 0.91 }),
   ];
   return fonts;
 }
@@ -19,13 +19,14 @@ export const COLORS = {
   gray: ['#e9ecef', '#1e1e1e'],
   white: ['#ffffff', '#1e1e1e'],
   green: ['#b2f2bb', '#2f9e44'],
+  lightgreen: ['#e9f9ec', '#2f9e44'], // 컨테이너 바탕용 옅은 초록
   blue: ['#a5d8ff', '#1971c2'],
   yellow: ['#ffec99', '#f08c00'],
   red: ['#ffc9c9', '#e03131'],
   violet: ['#d0bfff', '#6741d9'],
   none: ['none', '#1e1e1e'],
 };
-export const INK = { ink: '#1e1e1e', gray: '#868e96', red: '#e03131', blue: '#1971c2', green: '#2f9e44', orange: '#f08c00', violet: '#6741d9', white: '#ffffff' };
+export const INK = { ink: '#1e1e1e', gray: '#626b73', red: '#c92a2a', blue: '#1971c2', green: '#2f9e44', orange: '#f08c00', violet: '#6741d9', white: '#ffffff' };
 
 export const LINE_HEIGHT = 1.3;
 const PAD = 10;
@@ -118,6 +119,11 @@ export function resolve(scene) {
   const base = scene.fontSize ?? 20;
   const shapes = new Map();
   const items = [];
+  // 컨테이너: 다른 상자를 통째로 품은 box. 가장 작은 컨테이너가 부모
+  const rects = (scene.elements ?? []).map((e) => (e.type === 'box' || e.type === 'ellipse') && ['x', 'y', 'w', 'h'].every((k) => typeof e[k] === 'number') ? e : null);
+  const within = (a, b) => a !== b && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h && (a.w < b.w || a.h < b.h);
+  const parentOf = (e) => rects.filter((o) => o && o.type === 'box' && within(e, o)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  const isContainer = (e) => rects.some((o) => o && within(o, e));
   (scene.elements ?? []).forEach((e, i) => {
     const where = e.id ? `${e.type} "${e.id}"` : `elements[${i}] (${e.type})`;
     const it = { ...e, i, where };
@@ -126,10 +132,15 @@ export function resolve(scene) {
       it.shape = e.type === 'ellipse' ? 'ellipse' : 'box';
       it.color = e.color ?? 'gray';
       if (!COLORS[it.color]) { err(`${where}: unknown color "${it.color}" (use ${Object.keys(COLORS).join(', ')})`); it.color = 'gray'; }
+      const parent = rects[i] && parentOf(e);
+      it.radius = rects[i] && e.type === 'box' && isContainer(e) ? 24 : 12;
+      // 컨테이너 안의 흰 카드는 컨테이너 테두리색을 따른다
+      if (parent && it.color === 'white') { const ps = COLORS[parent.color ?? 'gray']?.[1]; if (ps && ps !== COLORS.white[1]) it.strokeColor = ps; }
       if (e.label !== undefined) {
-        const size = e.fontSize ?? base;
+        // 컨테이너 안 상자는 기본 크기 -2, 컨테이너 라벨은 기본 크기
+        const size = e.fontSize ?? (parent ? base - 2 : base);
         const align = e.labelAlign ?? 'center';
-        const at = align === 'top-left' ? { x: e.x + 14, y: e.y + 8, align: 'left', valign: 'top' }
+        const at = align === 'top-left' ? { x: e.x + 16, y: e.y + 8, align: 'left', valign: 'top' }
           : align === 'top' ? { x: e.x + e.w / 2, y: e.y + 8, align: 'center', valign: 'top' }
           : { x: e.x + e.w / 2, y: e.y + e.h / 2, align: 'center', valign: 'middle' };
         it.text = layoutText(e.label, size, at);
@@ -167,7 +178,8 @@ export function resolve(scene) {
       const horizontal = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
       const size = it.fontSize ?? Math.round(base * 0.8);
       it.text = horizontal
-        ? layoutText(it.label, size, { x: m.x, y: m.y - 6, align: 'center', valign: 'bottom' })
+        // 글자 아랫선(baseline)이 선 중심에서 7px 위에 오도록 상자 아래를 맞춘다
+        ? layoutText(it.label, size, { x: m.x, y: m.y - 7 + size * (LINE_HEIGHT / 2 - 0.33), align: 'center', valign: 'bottom' })
         : layoutText(it.label, size, { x: m.x + 10, y: m.y, align: 'left', valign: 'middle' });
       it.text.color = INK[it.labelColor ?? 'gray'] ?? it.labelColor;
     }

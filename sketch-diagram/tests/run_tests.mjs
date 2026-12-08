@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render } from '../scripts/sketch.mjs';
+import { render, boxStroke } from '../scripts/sketch.mjs';
+import { resolve } from '../scripts/scene.mjs';
 import { check } from '../scripts/check.mjs';
 import { loadFont } from '../scripts/font.mjs';
 
@@ -90,3 +91,38 @@ for (const [name, patch, re] of warned) {
     assert.ok(warnings(issues).some((m) => re.test(m)), issues.map((i) => i.msg).join('\n') || '(no issues)');
   });
 }
+
+test('상자 채움은 외곽선과 같은 윤곽이고 상자 경계 ±1px 안에 머문다', () => {
+  for (const [w, h, r] of [[220, 48, 12], [280, 366, 24], [120, 60, 12]]) {
+    const { fill, stroke } = boxStroke((() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })(), { x: 100, y: 50, w, h, radius: r });
+    assert.equal(fill, stroke);
+    // 베지어 곡선을 직접 표본 추출해 실제로 그려지는 범위를 잰다
+    const seg = fill.match(/[MC][^MCZ]*/g).map((t) => t.slice(1).split(/[\s,]+/).filter(Boolean).map(Number));
+    let cur = seg[0];
+    for (const c of seg.slice(1)) {
+      for (let t = 0; t <= 1; t += 0.05) {
+        const u = 1 - t;
+        const px = u ** 3 * cur[0] + 3 * u * u * t * c[0] + 3 * u * t * t * c[2] + t ** 3 * c[4];
+        const py = u ** 3 * cur[1] + 3 * u * u * t * c[1] + 3 * u * t * t * c[3] + t ** 3 * c[5];
+        assert.ok(px >= 99 && px <= 100 + w + 1 && py >= 49 && py <= 50 + h + 1, `(${px}, ${py})`);
+      }
+      cur = c.slice(4);
+    }
+  }
+});
+
+test('컨테이너 안 상자는 기본 크기 -2, 컨테이너 라벨은 기본 크기, fontSize를 주면 그 값', () => {
+  const S = resolve(scene((s) => {
+    s.elements.push({ type: 'box', id: 'grp', x: 20, y: 300, w: 300, h: 140, label: '그룹', labelAlign: 'top-left', color: 'lightgreen' },
+      { type: 'box', id: 'kid', x: 30, y: 350, w: 100, h: 50, label: 'kid', color: 'white' },
+      { type: 'box', id: 'kid2', x: 150, y: 350, w: 100, h: 50, label: 'kid', color: 'white', fontSize: 20 });
+  }));
+  const it = (id) => S.shapes.get(id);
+  assert.equal(it('grp').text.size, 20);
+  assert.equal(it('grp').radius, 24);
+  assert.equal(it('kid').text.size, 18);
+  assert.equal(it('kid2').text.size, 20);
+  assert.equal(it('kid').strokeColor, '#2f9e44'); // 컨테이너 테두리색을 따른다
+  assert.equal(it('api').text.size, 20);
+  assert.equal(it('api').radius, 12);
+});

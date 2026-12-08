@@ -13,7 +13,7 @@ function rng(seed) {
 const n = (v) => +v.toFixed(1);
 
 // rough.js-style line: one cubic with a bowed middle and jittered ends
-function strokeLine(R, x1, y1, x2, y2, rough, overlay) {
+function strokeLine(R, x1, y1, x2, y2, rough, overlay, pinEnd = false, pinStart = false) {
   const len = Math.hypot(x2 - x1, y2 - y1);
   const gain = len < 200 ? 1 : len > 500 ? 0.4 : -0.0016668 * len + 1.233334;
   const off = (v) => rough * gain * (R() * 2 * v - v);
@@ -22,9 +22,9 @@ function strokeLine(R, x1, y1, x2, y2, rough, overlay) {
   const j = overlay ? o / 2 : o;
   const dv = 0.2 + R() * 0.2;
   const mx = off((o * (y2 - y1)) / 200), my = off((o * (x1 - x2)) / 200);
-  return `M${n(x1 + off(j))} ${n(y1 + off(j))}C${n(mx + x1 + (x2 - x1) * dv + off(j))} ${n(my + y1 + (y2 - y1) * dv + off(j))} ${n(mx + x1 + 2 * (x2 - x1) * dv + off(j))} ${n(my + y1 + 2 * (y2 - y1) * dv + off(j))} ${n(x2 + off(j))} ${n(y2 + off(j))}`;
+  const e = (v) => (pinEnd ? 0 : off(v)), b = (v) => (pinStart ? 0 : off(v)); // pin: 화살촉 꼭짓점은 흔들지 않는다
+  return `M${n(x1 + b(j))} ${n(y1 + b(j))}C${n(mx + x1 + (x2 - x1) * dv + off(j))} ${n(my + y1 + (y2 - y1) * dv + off(j))} ${n(mx + x1 + 2 * (x2 - x1) * dv + off(j))} ${n(my + y1 + 2 * (y2 - y1) * dv + off(j))} ${n(x2 + e(j))} ${n(y2 + e(j))}`;
 }
-const doubleLine = (R, x1, y1, x2, y2, rough = 1) => strokeLine(R, x1, y1, x2, y2, rough, false) + strokeLine(R, x1, y1, x2, y2, rough, true);
 
 // closed curve through points (Catmull-Rom -> cubic)
 function smooth(pts, closed = true) {
@@ -37,32 +37,31 @@ function smooth(pts, closed = true) {
   return d;
 }
 
-function roundedRectPoints(x, y, w, h, r, R, jit) {
-  const J = () => (R() * 2 - 1) * jit;
-  const k = 0.3;
-  return [
-    { x: x + r, y }, { x: x + w - r, y }, { x: x + w - r * k, y: y + r * k }, { x: x + w, y: y + r }, { x: x + w, y: y + h - r }, { x: x + w - r * k, y: y + h - r * k },
-    { x: x + w - r, y: y + h }, { x: x + r, y: y + h }, { x: x + r * k, y: y + h - r * k }, { x, y: y + h - r }, { x, y: y + r }, { x: x + r * k, y: y + r * k },
-  ].map((p) => ({ x: p.x + J(), y: p.y + J() }));
+// 둥근 사각형 윤곽을 한 번에 이어 그린 닫힌 곡선의 점들. 긴 변에는 간격 36px마다 점을 두고 amp만큼만 흔든다
+function roundedRectPoints(x, y, w, h, r, R, amp) {
+  const J = (a) => (R() * 2 - 1) * a;
+  const pts = [];
+  const edge = (x1, y1, x2, y2) => {
+    const k = Math.max(0, Math.round(Math.hypot(x2 - x1, y2 - y1) / 36) - 1);
+    for (let i = 1; i <= k; i++) { const t = i / (k + 1); pts.push({ x: x1 + (x2 - x1) * t + J(amp), y: y1 + (y2 - y1) * t + J(amp) }); }
+  };
+  const corner = (cx, cy, a0) => {
+    for (const da of [0, Math.PI / 4, Math.PI / 2]) pts.push({ x: cx + Math.cos(a0 + da) * r + J(amp * 0.5), y: cy + Math.sin(a0 + da) * r + J(amp * 0.5) });
+  };
+  corner(x + r, y + r, Math.PI); edge(x + r, y, x + w - r, y);
+  corner(x + w - r, y + r, -Math.PI / 2); edge(x + w, y + r, x + w, y + h - r);
+  corner(x + w - r, y + h - r, 0); edge(x + w - r, y + h, x + r, y + h);
+  corner(x + r, y + h - r, Math.PI / 2); edge(x, y + h - r, x, y + r);
+  return pts;
 }
 
-function boxStroke(R, b) {
-  const r = Math.min(16, Math.min(b.w, b.h) * 0.25);
+// 채움과 주 획이 같은 윤곽(main)을 쓴다. 덧획(overlay)은 변위를 줄여 한 번 더 긋는다
+export function boxStroke(R, b) {
   const { x, y, w, h } = b;
-  let d = '';
-  for (let pass = 0; pass < 2; pass++) {
-    const J = () => (R() * 2 - 1) * (pass ? 0.8 : 1.4);
-    // straight edges as rough lines, corners as jittered quadratics
-    d += strokeLine(R, x + r, y, x + w - r, y, 1, !!pass);
-    d += `M${n(x + w - r + J())} ${n(y + J())}Q${n(x + w + J())} ${n(y + J())} ${n(x + w + J())} ${n(y + r + J())}`;
-    d += strokeLine(R, x + w, y + r, x + w, y + h - r, 1, !!pass);
-    d += `M${n(x + w + J())} ${n(y + h - r + J())}Q${n(x + w + J())} ${n(y + h + J())} ${n(x + w - r + J())} ${n(y + h + J())}`;
-    d += strokeLine(R, x + w - r, y + h, x + r, y + h, 1, !!pass);
-    d += `M${n(x + r + J())} ${n(y + h + J())}Q${n(x + J())} ${n(y + h + J())} ${n(x + J())} ${n(y + h - r + J())}`;
-    d += strokeLine(R, x, y + h - r, x, y + r, 1, !!pass);
-    d += `M${n(x + J())} ${n(y + r + J())}Q${n(x + J())} ${n(y + J())} ${n(x + r + J())} ${n(y + J())}`;
-  }
-  return { fill: smooth(roundedRectPoints(x, y, w, h, r, R, 0.6)) + 'Z', stroke: d };
+  const r = Math.min(b.radius ?? 12, Math.min(w, h) * 0.3);
+  const main = smooth(roundedRectPoints(x, y, w, h, r, R, 0.5)) + 'Z';
+  const overlay = smooth(roundedRectPoints(x, y, w, h, r, R, 0.4)) + 'Z';
+  return { fill: main, stroke: main, overlay };
 }
 
 function ellipsePoints(R, cx, cy, rx, ry, jit, start, overshoot) {
@@ -75,33 +74,37 @@ function ellipsePoints(R, cx, cy, rx, ry, jit, start, overshoot) {
   return pts;
 }
 function ellipseStroke(R, cx, cy, rx, ry) {
-  const jit = Math.min(1.5, Math.min(rx, ry) * 0.06);
-  const a = R() * Math.PI * 2;
-  return {
-    fill: smooth(ellipsePoints(R, cx, cy, rx, ry, jit * 0.4, 0, 0).slice(0, -1)) + 'Z',
-    stroke: smooth(ellipsePoints(R, cx, cy, rx, ry, jit, a, 1), false) + smooth(ellipsePoints(R, cx, cy, rx * 1.01, ry * 0.99, jit, a + 0.3, 1), false),
-  };
+  const jit = Math.min(0.7, Math.min(rx, ry) * 0.06);
+  const main = smooth(ellipsePoints(R, cx, cy, rx, ry, jit, R() * Math.PI * 2, 0).slice(0, -1)) + 'Z';
+  const overlay = smooth(ellipsePoints(R, cx, cy, rx, ry, jit * 0.6, R() * Math.PI * 2, 0).slice(0, -1)) + 'Z';
+  return { fill: main, stroke: main, overlay };
 }
 
+// 화살촉 날개는 몸통 끝(꼭짓점)에서 정확히 출발한다. 몸통 d/d2(덧획), 촉 h
 function arrowPath(R, pts, head, dashed) {
-  let d = '';
+  let d = '', d2 = '';
+  const last = pts.length - 2;
+  const both = head === 'both';
   for (let i = 0; i < pts.length - 1; i++) {
     const [a, b] = [pts[i], pts[i + 1]];
-    d += dashed ? strokeLine(R, a.x, a.y, b.x, b.y, 0.6, false) : doubleLine(R, a.x, a.y, b.x, b.y);
+    const pinEnd = head !== 'none' && i === last, pinStart = both && i === 0;
+    d += strokeLine(R, a.x, a.y, b.x, b.y, dashed ? 0.6 : 1, false, pinEnd, pinStart);
+    if (!dashed) d2 += strokeLine(R, a.x, a.y, b.x, b.y, 1, true, pinEnd, pinStart);
   }
   const heads = [];
   if (head !== 'none') heads.push([pts[pts.length - 2], pts[pts.length - 1]]);
-  if (head === 'both') heads.push([pts[1], pts[0]]);
+  if (both) heads.push([pts[1], pts[0]]);
   let h = '';
   for (const [a, b] of heads) {
     const ang = Math.atan2(b.y - a.y, b.x - a.x);
-    const L = Math.min(15, Math.hypot(b.x - a.x, b.y - a.y) * 0.4);
+    const L = Math.min(10, Math.hypot(b.x - a.x, b.y - a.y) * 0.4);
     for (const s of [-1, 1]) {
-      const t = ang + Math.PI + s * 0.45;
-      h += doubleLine(R, b.x, b.y, b.x + Math.cos(t) * L, b.y + Math.sin(t) * L, 0.5);
+      const t = ang + Math.PI + s * 0.5;
+      const ex = b.x + Math.cos(t) * L + (R() - 0.5) * 0.8, ey = b.y + Math.sin(t) * L + (R() - 0.5) * 0.8;
+      h += `M${n(b.x)} ${n(b.y)}L${n(ex)} ${n(ey)}`;
     }
   }
-  return { d, h };
+  return { d, d2, h };
 }
 
 export function render(scene) {
@@ -127,21 +130,27 @@ export function render(scene) {
     return `<g fill="${t.color}">${out}</g>`;
   };
   const body = [];
-  const sw = scene.strokeWidth ?? 2;
+  const sw = scene.strokeWidth ?? 1.6;
   const layer = (it) => (it.shape ? 0 : it.type === 'arrow' ? 1 : 2);
   for (const it of [...S.items].sort((a, b) => layer(a) - layer(b) || a.i - b.i)) {
     if (it.skip) continue;
     if (it.shape) {
-      const [fill, stroke] = COLORS[it.color];
+      const [fill, stroke0] = COLORS[it.color];
+      const stroke = it.strokeColor ?? stroke0;
+      const w0 = it.strokeWidth ?? sw;
       const shape = it.shape === 'ellipse' ? ellipseStroke(R, it.x + it.w / 2, it.y + it.h / 2, it.w / 2, it.h / 2) : boxStroke(R, it);
       if (fill !== 'none') body.push(`<path d="${shape.fill}" fill="${fill}"/>`);
-      body.push(`<path d="${shape.stroke}" fill="none" stroke="${stroke}" stroke-width="${it.strokeWidth ?? sw}" stroke-linecap="round" stroke-linejoin="round"${it.dashed ? ' stroke-dasharray="8 8"' : ''}/>`);
+      const dash = it.dashed ? ' stroke-dasharray="8 8"' : '';
+      body.push(`<path d="${shape.stroke}" fill="none" stroke="${stroke}" stroke-width="${w0}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`);
+      if (!it.dashed) body.push(`<path d="${shape.overlay}" fill="none" stroke="${stroke}" stroke-width="${+(w0 / 2).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
       if (it.text) body.push(textSvg(it.text));
     } else if (it.type === 'arrow') {
       const color = INK[it.color ?? 'ink'] ?? it.color;
-      const { d, h } = arrowPath(R, it.pts, it.head ?? 'end', it.dashed);
-      body.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${it.strokeWidth ?? sw}" stroke-linecap="round"${it.dashed ? ' stroke-dasharray="8 9"' : ''}/>`);
-      if (h) body.push(`<path d="${h}" fill="none" stroke="${color}" stroke-width="${it.strokeWidth ?? sw}" stroke-linecap="round"/>`);
+      const { d, d2, h } = arrowPath(R, it.pts, it.head ?? 'end', it.dashed);
+      const aw = it.strokeWidth ?? sw;
+      body.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${aw}" stroke-linecap="round"${it.dashed ? ' stroke-dasharray="8 9"' : ''}/>`);
+      if (d2) body.push(`<path d="${d2}" fill="none" stroke="${color}" stroke-width="${+(aw / 2).toFixed(2)}" stroke-linecap="round"/>`);
+      if (h) body.push(`<path d="${h}" fill="none" stroke="${color}" stroke-width="${aw}" stroke-linecap="round"/>`);
       if (it.text) body.push(textSvg(it.text));
     } else if (it.type === 'badge') {
       const e = ellipseStroke(R, it.x, it.y, it.r, it.r);
