@@ -36,13 +36,14 @@ npx skills add zaehorang/horang-skills --skill report --skill presentation # 여
 |---|---|
 | [`report`](./report) | "한 쪽 = 한 메시지"인 A4 page-fixed 보고서와 PDF. 넘침 · 줄바꿈을 자동 검사 |
 | [`presentation`](./presentation) | 장 배열과 대본을 먼저 승인받고, 화면에는 말의 근거만 옮긴 16:9 HTML 덱 |
+| [`animated-svg-diagram`](./animated-svg-diagram) | 블로그 · 문서에 `<img>`로 넣으면 계속 움직이는 JS 없는 SVG 다이어그램. SMIL 실수를 스크립트로 잡는다 |
 
 ## 설치 뒤
 
 - 스킬은 폴더 전체가 있어야 한다(`SKILL.md`만 복사하지 않는다). 손으로 넣는 법 → [docs/install.md](docs/install.md)
 - 필요한 것. 스크립트는 모두 표준 라이브러리만 쓴다.
   - Python 3: 검사 스크립트가 있는 스킬 전부. `ai-readiness-cartography`는 3.11+
-  - Node.js: `explorable-world`
+  - Node.js: `explorable-world` · `animated-svg-diagram`
   - 헤드리스 Chromium 계열 브라우저: `report` · `presentation`(검사와 PDF)
   - claude · codex CLI: `herdr-dispatch`. pane 방식만 herdr pane 안(`HERDR_ENV=1`)이 필요하다
   - `into`는 글뿐이라 필요한 것이 없다
