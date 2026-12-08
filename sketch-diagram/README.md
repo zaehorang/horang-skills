@@ -43,7 +43,7 @@
 
 - 한글이 많을수록 파일이 커진다. 한글 예시는 100~130KB, 영문 예시는 50~60KB다. Excalidraw의 글꼴 subset 방식(20~40KB)보다 크다.
 - 곡선 화살표, 손글씨 채움(빗금)은 아직 없다. 채움은 단색만 된다.
-- 움직이는 그림은 [`animated-svg-diagram`](https://github.com/zaehorang/horang-skills/pull/58)의 몫이다.
+- 움직이는 그림은 [`animated-svg-diagram`](../animated-svg-diagram)의 몫이다.
 
 ## 테스트 돌리는 법
 
